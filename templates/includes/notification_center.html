@@ -1,0 +1,78 @@
+<section id="sg-notification-center" class="card" style="margin-bottom: 24px; border-left: 4px solid #b5121b;">
+  <div class="card-header" style="background: #fef2f2; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span style="font-size: 1.15rem;" aria-hidden="true">🔔</span>
+      <div class="card-title" style="color: #991b1b; margin: 0;" data-i18n="notifications_title">{{ t('notifications_title') }}</div>
+      <span id="sg-unread-badge" class="badge" style="background: #b5121b; color: #ffffff; font-weight: 700; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem;">
+        {{ unread_notifications_count }} {{ t('unread_label') }}
+      </span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+      {% if unread_notifications_count > 0 %}
+        <form method="POST" action="{{ url_for('mark_all_notifications_read') }}" style="margin: 0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+          <button type="submit" class="btn btn-sm btn-outline" style="font-weight: 600;" data-i18n="mark_all_as_read">{{ t('mark_all_as_read') }}</button>
+        </form>
+      {% endif %}
+      <a href="{{ url_for('view_notifications') }}" class="btn btn-sm btn-primary" data-i18n="view_all_notifications">{{ t('view_all_notifications') }}</a>
+    </div>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    <div id="sg-notification-list">
+      {% for notif in dashboard_notifications %}
+        {% set icon = '🧾' if notif.notification_type == 'bill' else ('❌' if notif.notification_type in ['rejected', 'danger'] else ('✅' if notif.notification_type == 'success' else ('⚠️' if notif.notification_type == 'warning' else '📋'))) %}
+        <div style="padding: 13px 18px; border-bottom: 1px solid var(--slate-200); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; {% if not notif.is_read %}background: #fff5f5;{% endif %}">
+          <a href="{{ url_for('open_notification', notification_id=notif.id) }}" style="flex: 1; min-width: 220px; text-decoration: none; color: inherit; display: flex; align-items: flex-start; gap: 10px;">
+            <span style="font-size: 1.15rem; line-height: 1.2;" aria-hidden="true">{{ icon }}</span>
+            <div style="flex: 1;">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 2px;">
+                {% if not notif.is_read %}
+                  <span aria-label="Unread" style="width: 8px; height: 8px; border-radius: 50%; background: #dc2626; display: inline-block; flex-shrink: 0;"></span>
+                {% endif %}
+                <strong style="font-size: 0.9rem; color: var(--slate-900);">{{ notif.title }}</strong>
+                <span style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: {{ '#b91c1c' if not notif.is_read else '#64748b' }};">
+                  {{ 'Unread' if not notif.is_read else 'Read' }}
+                </span>
+              </div>
+              <div style="font-size: 0.83rem; color: var(--slate-700); line-height: 1.45;">{{ notif.message }}</div>
+              <div style="font-size: 0.74rem; color: #64748b; margin-top: 3px;">🕒 {{ notif.created_at }}</div>
+            </div>
+          </a>
+          <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+            {% if not notif.is_read %}
+              <form method="POST" action="{{ url_for('mark_notification_read', notification_id=notif.id) }}" style="margin: 0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+                <button type="submit" class="btn btn-sm btn-outline" style="font-size: 0.76rem;">Mark as Read</button>
+              </form>
+            {% endif %}
+            <a href="{{ url_for('open_notification', notification_id=notif.id) }}" class="btn btn-sm btn-outline" style="font-size: 0.76rem; white-space: nowrap;">Open &rarr;</a>
+          </div>
+        </div>
+      {% else %}
+        <div style="padding: 20px; text-align: center; color: #64748b; font-size: 0.88rem;">
+          You're all caught up — no notifications yet.
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+<script>
+(function () {
+  const badge = document.getElementById('sg-unread-badge');
+  if (!badge) return;
+  setInterval(async function () {
+    try {
+      const res = await fetch('{{ url_for("notifications_summary_api") }}', { credentials: 'same-origin' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (typeof data.unread_count === 'number') {
+        badge.textContent = data.unread_count + ' Unread';
+      }
+    } catch (e) {
+      // ignore transient network errors
+    }
+  }, 30000);
+})();
+</script>

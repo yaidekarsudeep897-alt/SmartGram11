@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Report Officer / Problem Not Resolved - SmartGram{% endblock %}
+
+{% block content %}
+<div style="max-width: 960px; margin: 0 auto;">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+    <div>
+      <h1 style="font-size: 1.7rem; font-weight: 800; color: var(--slate-900);">Report Officer / Problem Not Resolved</h1>
+      <p style="color: var(--slate-600); font-size: 0.9rem;">
+        Escalate an unresolved or poorly handled complaint to the responsible District Officer. Your original complaint and the officer's repair evidence remain permanently preserved.
+      </p>
+    </div>
+    <a href="{{ url_for('citizen_dashboard') }}" class="btn btn-secondary btn-sm">&larr; Back to Dashboard</a>
+  </div>
+
+  <div class="card" style="margin-bottom: 24px; border-left: 4px solid #b45309;">
+    <div class="card-header" style="background: #fffbeb;">
+      <div class="card-title" style="color: #92400e;">Submit Officer Accountability Escalation</div>
+    </div>
+    <div class="card-body">
+      {% if my_complaints %}
+        <form method="POST" action="{{ url_for('citizen_report_officer') }}" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="form-group">
+            <label class="form-label" for="complaint_id">Original Complaint ID *</label>
+            <select name="complaint_id" id="complaint_id" class="form-select" required>
+              <option value="">-- Select your complaint --</option>
+              {% for c in my_complaints %}
+                <option value="{{ c.id }}"
+                        {% if selected_complaint_id == c.id %}selected{% endif %}
+                        {% if c.active_escalation_id %}disabled{% endif %}>
+                  {{ c.tracking_id }} — {{ c.title }} ({{ c.workflow_status or c.status }}) · Officer: {{ c.officer_name or 'Unassigned' }}
+                  {% if c.active_escalation_id %} [Already Escalated: {{ c.active_escalation_id }}]{% endif %}
+                </option>
+              {% endfor %}
+            </select>
+            <small style="color: var(--slate-600);">Only your own complaints are listed. Escalations are automatically linked to the original complaint and responsible Gram Panchayat Officer.</small>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="reason_category">Reason for Escalation *</label>
+            <select name="reason_category" id="reason_category" class="form-select" required>
+              <option value="">-- Select reason --</option>
+              {% for reason in escalation_reasons %}
+                <option value="{{ reason }}">{{ loop.index }}. {{ reason }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="detailed_explanation">Detailed Explanation *</label>
+            <textarea name="detailed_explanation" id="detailed_explanation" rows="4" class="form-control" minlength="10"
+                      placeholder="Explain clearly why the problem is not resolved or what issue occurred with the officer's repair or action." required></textarea>
+          </div>
+
+          <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: var(--radius-sm); padding: 14px; margin-bottom: 16px;">
+            <strong style="color: #065f46; display: block; margin-bottom: 10px;">Fresh Mandatory Evidence</strong>
+            <div class="grid-2">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="evidence_photo">Fresh Photo Evidence * (JPG, PNG, WebP)</label>
+                <input type="file" name="evidence_photo" id="evidence_photo" class="form-control" accept="image/jpeg,image/png,image/webp" required>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="evidence_video">Fresh Video Evidence * (MP4, MOV, WebM, max {{ video_max_mb }} MB)</label>
+                <input type="file" name="evidence_video" id="evidence_video" class="form-control" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" required>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; font-weight: 700;">
+            Escalate to District Officer &rarr;
+          </button>
+        </form>
+      {% else %}
+        <p style="color: var(--slate-600); margin: 0;">You have no registered complaints yet. Submit a village complaint first before filing an escalation.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">My Submitted Escalations</div>
+    </div>
+    <div class="card-body" style="padding: 0;">
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Escalation ID</th>
+              <th>Original Complaint</th>
+              <th>Reason</th>
+              <th>GP Officer</th>
+              <th>Status</th>
+              <th>District Decision</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for e in my_escalations %}
+              <tr>
+                <td><strong>{{ e.escalation_tracking_id }}</strong><br><small>{{ e.created_at }}</small></td>
+                <td>{{ e.tracking_id }}<br><small>{{ e.title }}</small></td>
+                <td>{{ e.reason_category or e.escalation_reason }}</td>
+                <td>{{ e.officer_name or 'Unassigned' }}</td>
+                <td><span class="badge badge-{{ 'resolved' if e.status in ['Closed', 'Resolved'] else 'pending' }}">{{ e.status }}</span></td>
+                <td>{{ e.investigation_decision or e.action_taken or 'Pending review' }}</td>
+                <td><a href="{{ url_for('view_complaint', complaint_id=e.complaint_id) }}" class="btn btn-sm btn-outline">View Timeline</a></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--slate-600);">No escalations submitted yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

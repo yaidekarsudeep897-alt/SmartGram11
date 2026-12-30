@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In - SmartGram{% endblock %}
+
+{% block content %}
+<style>
+  .portal-shell {
+    max-width: 1020px;
+    margin: 28px auto;
+    padding: 0 12px;
+  }
+  .portal-header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  .portal-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    margin-bottom: 12px;
+  }
+  .portal-title {
+    font-size: clamp(1.5rem, 3vw, 2.05rem);
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0 0 8px;
+  }
+  .portal-subtitle {
+    color: #475569;
+    font-size: 0.95rem;
+    max-width: 620px;
+    margin: 0 auto;
+    line-height: 1.55;
+  }
+  .portal-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .portal-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 26px 22px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .portal-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+  }
+  .portal-card--citizen::before { background: linear-gradient(90deg, #15803d, #22c55e); }
+  .portal-card--officer::before { background: linear-gradient(90deg, #0f766e, #0284c7); }
+  .portal-card--admin::before { background: linear-gradient(90deg, #1e3a8a, #047857); }
+  .portal-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 34px rgba(15, 23, 42, 0.11);
+    border-color: #cbd5e1;
+  }
+  .portal-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.55rem;
+    margin-bottom: 16px;
+  }
+  .portal-card--citizen .portal-icon { background: #dcfce7; color: #166534; }
+  .portal-card--officer .portal-icon { background: #e0f2fe; color: #0369a1; }
+  .portal-card--admin .portal-icon { background: #ecfdf5; color: #065f46; }
+  .portal-card h2 {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0 0 8px;
+  }
+  .portal-card p {
+    font-size: 0.88rem;
+    color: #475569;
+    line-height: 1.6;
+    margin: 0 0 22px;
+  }
+  .portal-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 11px 16px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.94rem;
+    text-decoration: none;
+    color: #ffffff;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .portal-btn:hover { opacity: 0.93; transform: translateY(-1px); }
+  .portal-btn--citizen { background: linear-gradient(135deg, #15803d, #16a34a); }
+  .portal-btn--officer { background: linear-gradient(135deg, #0f766e, #0284c7); }
+  .portal-btn--admin { background: linear-gradient(135deg, #1e3a8a, #047857); }
+  @media (max-width: 860px) {
+    .portal-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<div class="portal-shell">
+  <div class="portal-header">
+    <div class="portal-badge">
+      <span>SmartGram</span>
+      <span>•</span>
+      <span>Role-Based Access Portal</span>
+    </div>
+    <h1 class="portal-title">Choose Your Login Portal</h1>
+    <p class="portal-subtitle">
+      Select your SmartGram role to sign in securely to your Gram Panchayat dashboard.
+    </p>
+  </div>
+
+  <div class="portal-grid">
+    <div class="portal-card portal-card--citizen">
+      <div>
+        <div class="portal-icon" aria-hidden="true">🏡</div>
+        <h2>Citizen Login</h2>
+        <p>
+          Report village problems, track complaint status, check scheme eligibility, and view Gram Panchayat budgets.
+        </p>
+      </div>
+      <a href="{{ url_for('login_citizen', next=request.args.get('next')) if request.args.get('next') else url_for('login_citizen') }}"
+         class="portal-btn portal-btn--citizen">
+        <span>Citizen Login</span>
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+    </div>
+
+    <div class="portal-card portal-card--officer">
+      <div>
+        <div class="portal-icon" aria-hidden="true">🛡️</div>
+        <h2>Officer Login</h2>
+        <p>
+          Manage assigned Gram Panchayat complaints, verify duplicate reports, log quality inspections, and publish local budgets.
+        </p>
+      </div>
+      <a href="{{ url_for('login_officer', next=request.args.get('next')) if request.args.get('next') else url_for('login_officer') }}"
+         class="portal-btn portal-btn--officer">
+        <span>Officer Login</span>
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+      <a href="{{ url_for('district_login') }}" class="btn btn-outline" style="width:100%;margin-top:8px;">District Officer Review Login</a>
+    </div>
+
+    <div class="portal-card portal-card--admin">
+      <div>
+        <div class="portal-icon" aria-hidden="true">🏛️</div>
+        <h2>Admin Login</h2>
+        <p>
+          Oversee all Gram Panchayats, manage authorized officers, assign complaints, and audit system records.
+        </p>
+      </div>
+      <a href="{{ url_for('login_admin', next=request.args.get('next')) if request.args.get('next') else url_for('login_admin') }}"
+         class="portal-btn portal-btn--admin">
+        <span>Admin Login</span>
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

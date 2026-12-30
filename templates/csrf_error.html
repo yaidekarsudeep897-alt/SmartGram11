@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Session Expired - SmartGram{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 640px; margin: 32px auto;">
+  <div class="card-body">
+    <h1>Session expired</h1>
+    <p>CSRF token validation failed. Your security token is missing or expired. Refresh the previous page to get a new token, then try again.</p>
+    <button class="btn btn-primary" type="button" onclick="history.back()">Refresh previous page</button>
+    <a class="btn btn-outline" href="{{ url_for('index') }}">Return to home</a>
+  </div>
+</div>
+{% endblock %}

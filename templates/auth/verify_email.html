@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}Verify Email - SmartGram{% endblock %}
+
+{% block content %}
+<div class="otp-page-shell">
+  <section class="card otp-card" aria-labelledby="otp-title">
+    <div class="otp-brand-mark" aria-hidden="true">✉</div>
+    <p class="otp-eyebrow">SMARTGRAM</p>
+    <h1 id="otp-title">Verify your email address</h1>
+    <p class="otp-intro">
+      Enter the 6-digit verification code we sent to
+      <strong>{{ pending.email }}</strong>.
+    </p>
+
+    <form method="POST" action="{{ url_for('verify_registration_email') }}" class="otp-form" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="otp">Email verification code</label>
+      <input
+        id="otp"
+        name="otp"
+        class="form-control otp-input"
+        type="text"
+        inputmode="numeric"
+        pattern="[0-9]{6}"
+        maxlength="6"
+        minlength="6"
+        autocomplete="one-time-code"
+        aria-describedby="otp-help"
+        required
+        autofocus
+      >
+      <small id="otp-help">The code expires 5 minutes after it was sent.</small>
+      <button type="submit" name="action" value="verify" class="btn btn-primary otp-submit">Verify Email</button>
+    </form>
+
+    <div class="otp-resend-panel">
+      <p id="resend-status" aria-live="polite">Didn't receive the code?</p>
+      <form method="POST" action="{{ url_for('verify_registration_email') }}" id="resend-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" name="action" value="resend" class="btn btn-outline" id="resend-button" {% if resend_wait_seconds|int > 0 %}disabled{% endif %}>
+          Resend OTP{% if resend_wait_seconds|int > 0 %} in <span id="resend-countdown">{{ resend_wait_seconds }}</span>s{% endif %}
+        </button>
+      </form>
+    </div>
+
+    <a class="otp-change-email" href="{{ url_for('register', change=1) }}">Change email or registration details</a>
+  </section>
+</div>
+
+<style>
+  .otp-page-shell {
+    min-height: 62vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 16px;
+  }
+  .otp-card {
+    width: 100%;
+    max-width: 480px;
+    padding: 34px 30px;
+    text-align: center;
+    border-top: 4px solid #b5121b;
+  }
+  .otp-brand-mark {
+    width: 58px;
+    height: 58px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    background: #fef2f2;
+    color: #b5121b;
+    font-size: 1.7rem;
+  }
+  .otp-eyebrow {
+    margin: 0 0 7px;
+    color: #b5121b;
+    font-size: .76rem;
+    font-weight: 800;
+    letter-spacing: .14em;
+  }
+  .otp-card h1 {
+    margin: 0;
+    color: var(--slate-900);
+    font-size: 1.55rem;
+  }
+  .otp-intro {
+    margin: 12px 0 24px;
+    color: var(--slate-600);
+    line-height: 1.6;
+    font-size: .92rem;
+  }
+  .otp-intro strong { color: var(--slate-800); overflow-wrap: anywhere; }
+  .otp-form { text-align: left; }
+  .otp-form label { display: block; margin-bottom: 7px; font-weight: 700; color: var(--slate-700); }
+  .otp-input {
+    text-align: center;
+    font-size: 1.55rem;
+    font-weight: 800;
+    letter-spacing: .45em;
+    padding-left: .45em;
+  }
+  .otp-form small { display: block; margin-top: 7px; color: var(--slate-500); font-size: .78rem; }
+  .otp-submit { width: 100%; margin-top: 18px; padding: 12px; font-weight: 700; }
+  .otp-resend-panel { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--slate-200); }
+  .otp-resend-panel p { margin: 0 0 10px; color: var(--slate-600); font-size: .86rem; }
+  .otp-resend-panel .btn { min-width: 150px; }
+  .otp-resend-panel .btn:disabled { cursor: wait; opacity: .65; }
+  .otp-change-email { display: inline-block; margin-top: 20px; color: #b5121b; font-size: .84rem; font-weight: 700; }
+  @media (max-width: 480px) {
+    .otp-page-shell { padding: 20px 10px; }
+    .otp-card { padding: 28px 18px; }
+    .otp-input { font-size: 1.3rem; }
+  }
+</style>
+
+<script>
+(function () {
+  const resendButton = document.getElementById('resend-button');
+  const countdown = document.getElementById('resend-countdown');
+  if (!resendButton || !countdown) return;
+  let seconds = Number.parseInt(countdown.textContent, 10) || 0;
+  const timer = window.setInterval(function () {
+    seconds -= 1;
+    if (seconds <= 0) {
+      window.clearInterval(timer);
+      resendButton.disabled = false;
+      resendButton.textContent = 'Resend OTP';
+      return;
+    }
+    countdown.textContent = seconds;
+  }, 1000);
+})();
+</script>
+{% endblock %}

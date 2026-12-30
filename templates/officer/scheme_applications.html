@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Scheme applications - SmartGram{% endblock %}
+{% block content %}
+<div class="card"><div class="card-header"><h1 class="card-title">Government scheme applications</h1></div><div class="card-body table-responsive">
+  <table class="table"><thead><tr><th>Submitted</th><th>Scheme / Panchayat</th><th>Citizen</th><th>Status</th><th>Review action</th></tr></thead><tbody>
+  {% for item in applications %}<tr><td>{{ item.created_at }}</td><td>{{ item.scheme_name }}<br><small>{{ item.panchayat_name }}</small></td><td>{{ item.citizen_name }}<br><small>{{ item.citizen_email }}</small></td><td>{{ item.application_status }}{% if item.decision_note %}<br><small>{{ item.decision_note }}</small>{% endif %}</td><td><form method="post" style="display:flex;gap:6px;flex-wrap:wrap"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="application_id" value="{{ item.id }}"><select class="form-select" name="decision"><option>Under Review</option><option>Approved</option><option>Rejected</option></select><input class="form-control" name="reason" placeholder="Reason (required for rejection)"><button class="btn btn-sm btn-primary">Save</button></form></td></tr>
+  {% else %}<tr><td colspan="5">No applications yet.</td></tr>{% endfor %}
+  </tbody></table>
+</div></div>
+{% endblock %}

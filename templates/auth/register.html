@@ -1,0 +1,371 @@
+{% extends "base.html" %}
+
+{% block title %}Citizen Registration - SmartGram{% endblock %}
+
+{% block content %}
+<div style="max-width: 650px; margin: 20px auto;">
+  <div class="card">
+    <div class="card-header" style="background: var(--slate-50);">
+      <div class="card-title">📝 New Citizen Registration</div>
+    </div>
+    <div class="card-body">
+      <p style="font-size: 0.88rem; color: var(--slate-600); margin-bottom: 20px;">
+        Register your citizen account to report village problems, track resolution status, and access government schemes.
+      </p>
+
+      <form method="POST" action="{{ url_for('register') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" id="state_id" name="state_id" value="karnataka">
+        <div class="form-group">
+          <label class="form-label" for="name">Full Name *</label>
+          <input type="text" id="name" name="name" class="form-control" placeholder="e.g. Ramesh Kumar" maxlength="100" autocomplete="name" aria-describedby="name-help" required>
+          <small id="name-help" style="color: var(--slate-600); font-size: 0.78rem;">Use letters only. Spaces, hyphens, apostrophes, and periods are allowed.</small>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="email">Email Address *</label>
+            <input type="email" id="email" name="email" class="form-control" placeholder="ramesh@example.com" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="phone">Mobile Number *</label>
+            <input type="tel" id="phone" name="phone" class="form-control" placeholder="10-digit Indian mobile number" pattern="[6-9][0-9]{9}" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="district_id">District *</label>
+          <select id="district_id" name="district_id" class="form-select" required>
+            <option value="">Loading districts...</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="taluk_id">Taluk *</label>
+          <select id="taluk_id" name="taluk_id" class="form-select" required disabled>
+            <option value="">-- Select district first --</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="gram_panchayat_id">Gram Panchayat *</label>
+          <select id="gram_panchayat_id" name="gram_panchayat_id" class="form-select" required disabled>
+            <option value="">-- Select taluk first --</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="village_name">Village Name</label>
+          <input type="text" id="village_name" name="village_name" class="form-control">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="address">Complete Residential Address</label>
+          <textarea id="address" name="address" class="form-control" rows="3"></textarea>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="password">Create Password *</label>
+            <input type="password" id="password" name="password" class="form-control" minlength="8" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="confirm_password">Confirm Password *</label>
+            <input type="password" id="confirm_password" name="confirm_password" class="form-control" minlength="8" required>
+          </div>
+        </div>
+
+        <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 14px 16px; margin-bottom: 14px;">
+          <div style="font-size: 0.84rem; font-weight: 700; color: #166534; margin-bottom: 8px;">
+            Account &amp; Data Usage Guidelines
+          </div>
+          <ul style="margin: 0; padding-left: 18px; font-size: 0.82rem; color: #334155; line-height: 1.55;">
+            <li style="margin-bottom: 4px;">Your personal information will be securely stored and used only for SmartGram services.</li>
+            <li style="margin-bottom: 4px;">Your submitted complaints and information may be shared with authorized Gram Panchayat officers for resolution.</li>
+            <li>You must provide accurate information and maintain the confidentiality of your account password.</li>
+          </ul>
+        </div>
+
+        <div class="form-group">
+          <div style="display: flex; align-items: flex-start; gap: 10px;">
+            <input type="checkbox" id="terms" name="terms" aria-describedby="terms-validation-error" style="margin-top: 3px; width: 16px; height: 16px; flex-shrink: 0; cursor: pointer;">
+            <label for="terms" style="margin: 0; font-size: 0.88rem; color: var(--slate-700); line-height: 1.45; cursor: pointer;">
+              I accept the
+              <a href="#terms-modal" data-open-modal="terms-modal" style="color: #15803d; font-weight: 700; text-decoration: underline;">Terms &amp; Conditions</a>
+              and
+              <a href="#privacy-modal" data-open-modal="privacy-modal" style="color: #15803d; font-weight: 700; text-decoration: underline;">Privacy Policy</a>.
+            </label>
+          </div>
+          <p id="terms-validation-error" role="alert" style="display: none; margin: 8px 0 0; padding: 8px 12px; border-radius: 8px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 0.82rem; font-weight: 600;">
+            Please accept the Terms &amp; Conditions and Privacy Policy before completing registration.
+          </p>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-weight: 700;">
+          Complete Registration &rarr;
+        </button>
+      </form>
+
+      <div style="margin-top: 20px; text-align: center; font-size: 0.88rem; color: var(--slate-600);">
+        Already registered? <a href="{{ url_for('login_citizen') }}" style="font-weight: 700;">Sign in here</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Terms & Conditions Modal -->
+<div id="terms-modal" class="policy-modal" role="dialog" aria-modal="true" aria-labelledby="terms-modal-title" hidden>
+  <div class="policy-modal-dialog">
+    <div class="policy-modal-header">
+      <h2 id="terms-modal-title">SmartGram – Terms &amp; Conditions</h2>
+      <button type="button" class="policy-modal-close" data-close-modal="terms-modal" aria-label="Close Terms and Conditions">&times;</button>
+    </div>
+    <div class="policy-modal-body">
+      <p><strong>1. Platform Purpose:</strong> SmartGram is a digital Gram Panchayat governance platform enabling citizens to report village problems and track grievance resolution, monitor local development budgets, and check government scheme eligibility.</p>
+      <p><strong>2. Accurate Information:</strong> You agree to provide accurate, truthful details during registration and when submitting complaints or supporting evidence.</p>
+      <p><strong>3. Account Security:</strong> You are responsible for maintaining the confidentiality of your login credentials and all activity conducted under your account. Never share your password or reset links.</p>
+      <p><strong>4. Grievance Routing:</strong> Submitted complaints, descriptions, locations, and uploaded photographs are routed to authorized Gram Panchayat officers and administrators for verification and resolution.</p>
+      <p><strong>5. Responsible Use:</strong> Submitting false, abusive, duplicate spam, or misleading reports may result in complaint rejection or account suspension by authorized administrators.</p>
+    </div>
+    <div class="policy-modal-footer">
+      <button type="button" class="btn btn-primary" data-close-modal="terms-modal">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Privacy Policy Modal -->
+<div id="privacy-modal" class="policy-modal" role="dialog" aria-modal="true" aria-labelledby="privacy-modal-title" hidden>
+  <div class="policy-modal-dialog">
+    <div class="policy-modal-header">
+      <h2 id="privacy-modal-title">SmartGram – Privacy Policy</h2>
+      <button type="button" class="policy-modal-close" data-close-modal="privacy-modal" aria-label="Close Privacy Policy">&times;</button>
+    </div>
+    <div class="policy-modal-body">
+      <p><strong>1. Information We Collect:</strong> When you register, we collect your full name, normalized email address, mobile number, selected State, District, Taluk, Gram Panchayat, and optional village/residential address, along with any grievances or feedback you submit.</p>
+      <p><strong>2. How Information Is Used:</strong> Your information is used strictly to authenticate your account, assign and resolve Gram Panchayat complaints, send complaint/password-reset email notifications, and deliver SmartGram civic services.</p>
+      <p><strong>3. Data Storage &amp; Protection:</strong> Passwords are stored using secure cryptographic hashing, sessions use HTTP-only cookies with CSRF protection, and password reset tokens are hashed and single-use.</p>
+      <p><strong>4. Authorized Sharing:</strong> Complaint details are shared only with authorized Gram Panchayat officers and administrators responsible for your jurisdiction to resolve reported issues.</p>
+      <p><strong>5. Your Rights:</strong> You may update or review your submitted grievances through your Citizen Dashboard or contact your Gram Panchayat administrator for account assistance.</p>
+    </div>
+    <div class="policy-modal-footer">
+      <button type="button" class="btn btn-primary" data-close-modal="privacy-modal">Close</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .policy-modal[hidden] { display: none; }
+  .policy-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background: rgba(15, 23, 42, 0.58);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .policy-modal.is-open {
+    animation: policy-modal-fade-in 160ms ease-out;
+  }
+  .policy-modal-dialog {
+    width: 100%;
+    max-width: 560px;
+    max-height: 85vh;
+    background: #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 24px 50px rgba(15, 23, 42, 0.25);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .policy-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    background: #f0fdf4;
+    border-bottom: 1px solid #dcfce7;
+  }
+  .policy-modal-header h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #166534;
+  }
+  .policy-modal-close {
+    border: 0;
+    background: transparent;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: #475569;
+    cursor: pointer;
+    padding: 4px 8px;
+  }
+  .policy-modal-close:hover,
+  .policy-modal-close:focus-visible {
+    color: #166534;
+    background: #dcfce7;
+    border-radius: 6px;
+  }
+  .policy-modal-body {
+    padding: 18px 20px;
+    overflow-y: auto;
+    font-size: 0.88rem;
+    color: #334155;
+    line-height: 1.6;
+  }
+  .policy-modal-body p {
+    margin: 0 0 12px;
+  }
+  .policy-modal-body p:last-child {
+    margin-bottom: 0;
+  }
+  .policy-modal-footer {
+    padding: 12px 20px;
+    border-top: 1px solid #e2e8f0;
+    text-align: right;
+    background: #f8fafc;
+  }
+  @keyframes policy-modal-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+</style>
+<script>
+(function () {
+  const district = document.getElementById('district_id');
+  const taluk = document.getElementById('taluk_id');
+  const gp = document.getElementById('gram_panchayat_id');
+  const nameInput = document.getElementById('name');
+  const emailInput = document.getElementById('email');
+
+  emailInput.addEventListener('input', function () {
+    emailInput.value = emailInput.value.toLowerCase();
+  });
+  emailInput.addEventListener('blur', function () {
+    emailInput.value = emailInput.value.trim().toLowerCase();
+  });
+  emailInput.form.addEventListener('submit', function (event) {
+    emailInput.value = emailInput.value.trim().toLowerCase();
+    const termsCheckbox = document.getElementById('terms');
+    const termsError = document.getElementById('terms-validation-error');
+    if (termsCheckbox && !termsCheckbox.checked) {
+      event.preventDefault();
+      if (termsError) termsError.style.display = 'block';
+      termsCheckbox.focus();
+      return;
+    }
+    if (termsError) termsError.style.display = 'none';
+  });
+
+  const termsCheckbox = document.getElementById('terms');
+  const termsError = document.getElementById('terms-validation-error');
+  if (termsCheckbox && termsError) {
+    termsCheckbox.addEventListener('change', function () {
+      if (termsCheckbox.checked) {
+        termsError.style.display = 'none';
+      }
+    });
+  }
+
+  document.querySelectorAll('[data-open-modal]').forEach(function (trigger) {
+    trigger.addEventListener('click', function (event) {
+      event.preventDefault();
+      const modal = document.getElementById(trigger.dataset.openModal);
+      if (modal) {
+        modal.hidden = false;
+        modal.classList.add('is-open');
+        modal.dataset.returnFocus = trigger.id || '';
+        const closeButton = modal.querySelector('[data-close-modal]');
+        if (closeButton) closeButton.focus();
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const modal = document.getElementById(btn.dataset.closeModal);
+      if (modal) {
+        modal.hidden = true;
+        modal.classList.remove('is-open');
+        if (modal.dataset.returnFocus) {
+          const trigger = document.getElementById(modal.dataset.returnFocus);
+          if (trigger) trigger.focus();
+        }
+      }
+    });
+  });
+
+  document.querySelectorAll('.policy-modal').forEach(function (modal) {
+    modal.addEventListener('click', function (event) {
+      if (event.target === modal) {
+        modal.hidden = true;
+        modal.classList.remove('is-open');
+      }
+    });
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      document.querySelectorAll('.policy-modal').forEach(function (modal) {
+        modal.hidden = true;
+        modal.classList.remove('is-open');
+      });
+    }
+  });
+
+  nameInput.addEventListener('input', function () {
+    const cursorPosition = nameInput.selectionStart;
+    const allowedCharacters = /[^\p{L}\p{M} .'-]/gu;
+    const filteredName = nameInput.value.replace(allowedCharacters, '');
+    if (filteredName !== nameInput.value) {
+      const filteredPrefix = nameInput.value.slice(0, cursorPosition).replace(allowedCharacters, '');
+      nameInput.value = filteredName;
+      nameInput.setSelectionRange(filteredPrefix.length, filteredPrefix.length);
+    }
+  });
+
+  async function loadOptions(url, select, placeholder) {
+    select.disabled = true;
+    select.innerHTML = '<option value="">Loading...</option>';
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Location lookup failed');
+      const rows = await response.json();
+      select.innerHTML = '<option value="">-- ' + placeholder + ' --</option>';
+      rows.forEach(row => {
+        const option = document.createElement('option');
+        option.value = row.id;
+        option.textContent = row.name;
+        select.appendChild(option);
+      });
+      select.disabled = false;
+    } catch (error) {
+      select.innerHTML = '<option value="">Unable to load options</option>';
+    }
+  }
+
+  loadOptions('{{ url_for("location_districts") }}', district, 'Choose district');
+
+  district.addEventListener('change', function () {
+    taluk.innerHTML = '<option value="">-- Select district first --</option>';
+    taluk.disabled = true;
+    gp.innerHTML = '<option value="">-- Select taluk first --</option>';
+    gp.disabled = true;
+    if (district.value) {
+      loadOptions('{{ url_for("location_taluks") }}?district_id=' + encodeURIComponent(district.value), taluk, 'Choose taluk');
+    }
+  });
+
+  taluk.addEventListener('change', function () {
+    gp.innerHTML = '<option value="">-- Select taluk first --</option>';
+    gp.disabled = true;
+    if (taluk.value) {
+      loadOptions('{{ url_for("location_gram_panchayats") }}?taluk_id=' + encodeURIComponent(taluk.value), gp, 'Choose Gram Panchayat');
+    }
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Budget Records' if record_type == 'budget' else 'Government Schemes' }} - SmartGram Admin{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+  <div>
+    <h1 style="font-size:clamp(1.55rem,4vw,2rem);font-weight:800;color:var(--slate-900);">
+      {{ 'Budget Record Monitoring' if record_type == 'budget' else 'Government Scheme Monitoring' }}
+    </h1>
+    <p style="color:var(--slate-600);">Read-only monitoring of officer-managed records across all Gram Panchayats.</p>
+  </div>
+  <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary btn-sm">&larr; Admin Dashboard</a>
+</div>
+
+<div class="card">
+  <div class="card-body" style="padding:0;">
+    <div class="table-responsive">
+      {% if record_type == 'budget' %}
+        <table class="table">
+          <thead><tr><th>Gram Panchayat</th><th>Officer</th><th>Financial Year</th><th>Project</th><th>Category</th><th>Allocated</th><th>Spent</th><th>Remaining</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for record in records %}
+              <tr>
+                <td>{{ record.panchayat_name }}</td><td>{{ record.officer_name }}</td><td>{{ record.financial_year }}</td>
+                <td><strong>{{ record.project_name }}</strong></td><td>{{ record.category }}</td>
+                <td>₹ {{ "{:,.2f}".format(record.allocated_amount) }}</td><td>₹ {{ "{:,.2f}".format(record.expenditure_amount) }}</td>
+                <td>₹ {{ "{:,.2f}".format(record.remaining_balance) }}</td><td>{{ 'Published' if record.is_published else 'Unpublished' }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="9" style="text-align:center;color:var(--slate-600);padding:24px;">No budget records created.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <table class="table">
+          <thead><tr><th>Gram Panchayat</th><th>Officer</th><th>Scheme</th><th>Department</th><th>Category</th><th>Official URL</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for scheme in schemes %}
+              <tr>
+                <td>{{ scheme.panchayat_name }}</td><td>{{ scheme.officer_name }}</td><td><strong>{{ scheme.scheme_name }}</strong></td>
+                <td>{{ scheme.ministry }}</td><td>{{ scheme.category }}</td>
+                <td><a href="{{ scheme.official_url }}" target="_blank" rel="noopener noreferrer">Official website ↗</a></td>
+                <td>{{ 'Published' if scheme.is_published else 'Unpublished' }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="7" style="text-align:center;color:var(--slate-600);padding:24px;">No government schemes created.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

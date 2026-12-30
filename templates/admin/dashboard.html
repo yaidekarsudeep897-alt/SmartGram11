@@ -1,0 +1,582 @@
+{% extends "base.html" %}
+
+{% block title %}District Administration Portal - SmartGram{% endblock %}
+
+{% block content %}
+<!-- Admin Header -->
+<div style="background: #ffffff; border: 1px solid var(--slate-200); border-radius: var(--radius-md); padding: 24px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+  <div>
+    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+      <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--slate-900);">District Administration & Oversight</h1>
+      <span class="role-pill role-admin">Administrator</span>
+    </div>
+    <p style="color: var(--slate-600); font-size: 0.9rem;">
+        Platform-wide oversight of Gram Panchayats, officer allocations, capital expenditure, grievance redressal, and citizen notifications.
+    </p>
+  </div>
+
+  <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+    <a href="{{ url_for('admin_citizens') }}" class="btn btn-outline btn-sm" style="font-weight: 600;">👥 Manage Citizens</a>
+    <a href="{{ url_for('admin_panchayats') }}" class="btn btn-outline btn-sm">🏛️ Manage Panchayats</a>
+    <a href="{{ url_for('admin_officers') }}" class="btn btn-outline btn-sm">👮 Manage Officers</a>
+    <a href="{{ url_for('admin_district_officers') }}" class="btn btn-outline btn-sm">District Officer Accounts</a>
+    <a href="{{ url_for('district_dashboard') }}" class="btn btn-outline btn-sm">🏛 District Accountability</a>
+    <a href="{{ url_for('admin_budget_records') }}" class="btn btn-outline btn-sm">💰 Monitor Budgets</a>
+    <a href="{{ url_for('verify_bills_dashboard') }}" class="btn btn-outline btn-sm">🧾 View Bill Records</a>
+    <a href="{{ url_for('admin_scheme_records') }}" class="btn btn-outline btn-sm">🎯 Monitor Schemes</a>
+    <a href="{{ url_for('admin_projects') }}" class="btn btn-outline btn-sm">🏗️ Sanction Projects</a>
+    <a href="{{ url_for('admin_email_monitor') }}" class="btn btn-outline btn-sm">✉️ Email Notification Monitor</a>
+    <a href="{{ url_for('admin_notices') }}" class="btn btn-outline btn-sm">📢 Manage Notices</a>
+    <a href="{{ url_for('admin_portal_settings') }}" class="btn btn-outline btn-sm">⚙️ Portal Settings</a>
+    <a href="{{ url_for('feedback_management') }}" class="btn btn-outline btn-sm">💬 Website Feedback</a>
+    <a href="{{ url_for('admin_reports') }}" class="btn btn-primary btn-sm">📊 Analytics & Reports</a>
+  </div>
+</div>
+
+<!-- High-Level Platform KPIs -->
+{% include "includes/notification_center.html" %}
+<div class="admin-kpi-grid">
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #dbeafe; color: #1e40af;">🏛️</div>
+    <div>
+      <div class="stat-val">{{ panchayats_count }}</div>
+      <div class="stat-label">Gram Panchayats</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #fef3c7; color: #92400e;">👮</div>
+    <div>
+      <div class="stat-val">{{ officers_count }}</div>
+      <div class="stat-label">Panchayat Officers</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #e0e7ff; color: #3730a3;">👥</div>
+    <div>
+      <div class="stat-val">{{ citizens_count }}</div>
+      <div class="stat-label">Registered Citizens</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #dcfce7; color: #166534;">✅</div>
+    <div>
+      <div class="stat-val">{{ resolution_rate }}%</div>
+      <div class="stat-label">Resolution Rate ({{ resolved_complaints }}/{{ active_complaints }} active)</div>
+    </div>
+  </div>
+</div>
+
+<!-- Budget Overview Stat Cards -->
+<div class="grid-2" style="margin-bottom: 28px;">
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #ecfdf5; color: #059669;">💰</div>
+    <div style="flex: 1;">
+      <div class="stat-val">₹ {{ "{:,.0f}".format(total_sanctioned) }}</div>
+      <div class="stat-label">Total Development Budget Sanctioned</div>
+      <div style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">
+        Expenditure: ₹ {{ "{:,.0f}".format(total_spent) }} ({{ ((total_spent / total_sanctioned * 100)|int) if total_sanctioned > 0 else 0 }}% utilized)
+      </div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #eff6ff; color: #1e40af;">📑</div>
+    <div style="flex: 1;">
+      <div class="stat-val">{{ active_complaints }}</div>
+      <div class="stat-label">Total Active Complaints</div>
+      <div style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">
+        {{ total_complaints }} total filed, including archived duplicates
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Complaint Workload and Duplicate Review Statistics -->
+<div class="grid-4" style="margin-bottom: 28px;">
+  <div class="stat-card"><div><div class="stat-val">{{ pending_complaints }}</div><div class="stat-label">Pending Complaints</div></div></div>
+  <div class="stat-card"><div><div class="stat-val">{{ in_progress_complaints }}</div><div class="stat-label">In Progress</div></div></div>
+  <div class="stat-card"><div><div class="stat-val">{{ resolved_complaints }}</div><div class="stat-label">Resolved</div></div></div>
+  <div class="stat-card"><div><div class="stat-val">{{ duplicate_complaints }}</div><div class="stat-label">Duplicate Complaints</div></div></div>
+  <div class="stat-card"><div><div class="stat-val">{{ pending_duplicate_reviews }}</div><div class="stat-label">Pending Duplicate Reviews</div></div></div>
+</div>
+
+<!-- Complaint Registration Email Notifications -->
+<div class="card" style="margin-bottom: 28px;">
+  <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+    <div>
+      <div class="card-title">✉️ Email Notification Management</div>
+      <small style="color: var(--slate-600);">SMTP acceptance records submission, not confirmed recipient delivery.</small>
+    </div>
+    <a href="{{ url_for('admin_email_monitor') }}" class="btn btn-sm btn-outline">History &amp; Retry</a>
+  </div>
+  <div class="card-body">
+    <div class="grid-4" style="margin-bottom: 18px;">
+      <div><strong>{{ email_notification_stats.total or 0 }}</strong><div class="stat-label">Total Notifications</div></div>
+      <div><strong>{{ email_notification_stats.sent or 0 }}</strong><div class="stat-label">Accepted by SMTP</div></div>
+      <div><strong>{{ email_notification_stats.pending or 0 }}</strong><div class="stat-label">Pending</div></div>
+      <div><strong>{{ email_notification_stats.failed or 0 }}</strong><div class="stat-label">Failed</div></div>
+    </div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Tracking ID</th><th>Category</th><th>Recipient</th><th>Status</th><th>Created</th></tr></thead>
+        <tbody>
+          {% for item in recent_email_notifications %}
+            <tr>
+              <td>{{ item.tracking_id }}</td>
+              <td>{{ item.category }}</td>
+              <td>{{ item.recipient_email or 'No valid registered email' }}</td>
+              <td>{{ item.delivery_status }}</td>
+              <td>{{ item.created_at }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" style="text-align: center; color: var(--slate-600);">No email notifications recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Gram Panchayats Performance Comparison Table -->
+<div class="card" style="margin-bottom: 28px;">
+  <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+    <div class="card-title">🏛️ Gram Panchayat Administrative Scorecard</div>
+    <a href="{{ url_for('admin_panchayats') }}" class="btn btn-sm btn-outline">+ Add Panchayat</a>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Gram Panchayat & Code</th>
+            <th>Block & District</th>
+            <th>Assigned Officer</th>
+            <th>Population</th>
+            <th>Active Complaints</th>
+            <th>Resolved</th>
+            <th>Duplicates</th>
+            <th>Resolution %</th>
+            <th>Budget Sanctioned</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in panchayats_table %}
+            <tr>
+              <td>
+                <strong style="color: var(--slate-900);">{{ p.name }}</strong>
+                <div style="font-size: 0.75rem; color: #64748b;">{{ p.code }}</div>
+              </td>
+              <td>{{ p.block }}, {{ p.district }}</td>
+              <td>{{ p.officer_name or 'Unassigned' }}</td>
+              <td>{{ "{:,}".format(p.population) }}</td>
+              <td><strong>{{ p.complaint_count }}</strong></td>
+              <td><span style="color: #059669; font-weight: 700;">{{ p.resolved_count }}</span></td>
+              <td>{{ p.duplicate_count }}</td>
+              <td>
+                {% set pct = ((p.resolved_count / p.complaint_count * 100)|int) if p.complaint_count > 0 else 0 %}
+                <span class="badge {% if pct >= 70 %}badge-resolved{% else %}badge-pending{% endif %}">
+                  {{ pct }}%
+                </span>
+              </td>
+              <td style="font-weight: 700;">₹ {{ "{:,.0f}".format(p.total_budget) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Platform-Wide Complaint Management -->
+<div class="card">
+  <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+    <div class="card-title">📋 Platform Complaint Management</div>
+    <a href="{{ url_for('admin_reports') }}" class="btn btn-sm btn-outline">Generate Reports &rarr;</a>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Tracking ID</th>
+            <th>Gram Panchayat</th>
+            <th>Category</th>
+            <th>Title</th>
+            <th>Citizen</th>
+            <th>Urgency</th>
+            <th>Status</th>
+            <th>AI Image Analysis</th>
+            <th>Assigned Officer</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in recent_complaints %}
+            <tr id="complaint-row-{{ c.id }}"
+                data-assigned-officer="{{ c.assigned_officer_name or '' }}"
+                data-officers-url="{{ url_for('admin_complaint_officers', complaint_id=c.id) }}"
+                data-assignment-url="{{ url_for('admin_assign_complaint', complaint_id=c.id) }}"
+                data-delete-url="{{ url_for('admin_delete_complaint', complaint_id=c.id) }}"
+                data-tracking-id="{{ c.tracking_id }}">
+              <td><a href="{{ url_for('view_complaint', complaint_id=c.id) }}" style="font-weight: 700;">{{ c.tracking_id }}</a></td>
+              <td>{{ c.panchayat_name }}</td>
+              <td><span class="badge badge-assigned">{{ c.category }}</span></td>
+              <td>{{ c.title[:38] }}...</td>
+              <td>{{ c.citizen_name }}</td>
+              <td><span class="badge badge-{{ c.urgency.lower() }}">{{ c.urgency }}</span></td>
+              <td data-status-cell>
+                {% if c.status == 'Resolved' %}
+                  <span class="badge badge-resolved" data-status-badge>Resolved</span>
+                {% elif c.status == 'DUPLICATE' %}
+                  <span class="badge badge-duplicate" data-status-badge>Duplicate</span>
+                {% elif c.status == 'In Progress' %}
+                  <span class="badge badge-progress" data-status-badge>In Progress</span>
+                {% elif c.status == 'Rejected' %}
+                  <span class="badge badge-rejected" data-status-badge>Rejected</span>
+                {% else %}
+                  <span class="badge badge-pending" data-status-badge>{{ c.status }}</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if c.image_analysis_status == 'completed' %}
+                  <div><strong>{{ c.ai_detected_issue or 'Issue detected' }}</strong></div>
+                  <div style="font-size:.75rem; color:#64748b;">
+                    {{ c.ai_severity or 'Severity pending' }} · {{ c.ai_verification_status or 'Pending' }}
+                  </div>
+                {% elif c.image_analysis_status == 'unavailable' %}
+                  <span class="badge badge-pending">Unavailable</span>
+                {% elif c.image_analysis_status == 'pending' %}
+                  <span class="badge badge-pending">Pending</span>
+                {% else %}
+                  <span style="color:#64748b;">No photograph</span>
+                {% endif %}
+              </td>
+              <td data-assigned-officer-cell>{{ c.assigned_officer_name or 'Unassigned' }}</td>
+              <td>
+                <div class="admin-complaint-actions">
+                  <button type="button" class="btn btn-sm btn-outline"
+                          onclick="openAssignModal(this)">
+                    {{ 'Reassign Officer' if c.assigned_officer_name else 'Assign Officer' }}
+                  </button>
+                  <button type="button" class="btn btn-sm btn-danger"
+                          onclick="openDeleteModal(this)">
+                    Delete Complaint
+                  </button>
+                </div>
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="11" style="text-align: center; color: var(--slate-600); padding: 24px;">
+                No complaints have been registered.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="assignOfficerModal" class="admin-complaint-modal" role="dialog" aria-modal="true"
+     aria-labelledby="assignOfficerTitle" hidden>
+  <div class="admin-complaint-modal-panel">
+    <button type="button" class="admin-complaint-modal-close" aria-label="Close"
+            onclick="closeAssignModal()">×</button>
+    <h2 id="assignOfficerTitle" style="margin-bottom: 6px;">Assign Officer</h2>
+    <p id="assignComplaintContext" style="color: var(--slate-600); margin-bottom: 18px;"></p>
+    <form id="assignOfficerForm">
+      <div class="form-group">
+        <label class="form-label" for="assignOfficerSelect">Available Officer</label>
+        <select id="assignOfficerSelect" class="form-control" required>
+          <option value="">Loading officers...</option>
+        </select>
+      </div>
+      <div class="admin-complaint-modal-actions">
+        <button type="button" class="btn btn-outline" onclick="closeAssignModal()">Cancel</button>
+        <button id="assignOfficerSubmit" type="submit" class="btn btn-primary">Assign Officer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="deleteComplaintModal" class="admin-complaint-modal" role="dialog" aria-modal="true"
+     aria-labelledby="deleteComplaintTitle" hidden>
+  <div class="admin-complaint-modal-panel">
+    <button type="button" class="admin-complaint-modal-close" aria-label="Close"
+            onclick="closeDeleteModal()">×</button>
+    <h2 id="deleteComplaintTitle" style="margin-bottom: 6px;">Delete Complaint</h2>
+    <p style="color: var(--slate-600); margin-bottom: 10px;">
+      This action permanently removes the complaint. To confirm, enter its tracking ID:
+    </p>
+    <p id="deleteComplaintTracking" style="font-weight: 800; color: var(--danger); margin-bottom: 18px;"></p>
+    <form id="deleteComplaintForm">
+      <div class="form-group">
+        <label class="form-label" for="deleteTrackingInput">Tracking ID</label>
+        <input id="deleteTrackingInput" class="form-control" type="text"
+               autocomplete="off" required>
+      </div>
+      <div class="admin-complaint-modal-actions">
+        <button type="button" class="btn btn-outline" onclick="closeDeleteModal()">Cancel</button>
+        <button id="deleteComplaintSubmit" type="submit" class="btn btn-danger">Delete Complaint</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="adminComplaintToast" class="admin-complaint-toast" role="status" aria-live="polite" hidden></div>
+
+<style>
+  .admin-complaint-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .admin-complaint-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(15, 23, 42, 0.62);
+  }
+  .admin-complaint-modal[hidden] {
+    display: none;
+  }
+  .admin-complaint-modal-panel {
+    position: relative;
+    width: min(520px, 100%);
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    background: #ffffff;
+    border: 1px solid var(--slate-200);
+    border-radius: var(--radius-md);
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+    padding: 24px;
+  }
+  .admin-complaint-modal-close {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    border: 0;
+    background: transparent;
+    color: var(--slate-600);
+    font-size: 1.6rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .admin-complaint-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+  }
+  .admin-complaint-toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 4000;
+    max-width: min(420px, calc(100vw - 40px));
+    padding: 14px 18px;
+    border-radius: var(--radius-sm);
+    color: #ffffff;
+    font-weight: 700;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.24);
+  }
+  .admin-complaint-toast.success {
+    background: #047857;
+  }
+  .admin-complaint-toast.error {
+    background: #b91c1c;
+  }
+  @media (max-width: 640px) {
+    .admin-complaint-modal {
+      align-items: flex-end;
+      padding: 10px;
+    }
+    .admin-complaint-modal-panel {
+      max-height: calc(100vh - 20px);
+      padding: 20px;
+    }
+    .admin-complaint-modal-actions .btn {
+      flex: 1 1 130px;
+    }
+    .admin-complaint-toast {
+      right: 10px;
+      bottom: 10px;
+      max-width: calc(100vw - 20px);
+    }
+  }
+</style>
+
+<script>
+  let activeComplaintRow = null;
+  let activeAssignUrl = '';
+  let activeDeleteUrl = '';
+  let activeDeleteTrackingId = '';
+
+  function showAdminToast(message, type) {
+    const toast = document.getElementById('adminComplaintToast');
+    toast.textContent = message;
+    toast.className = `admin-complaint-toast ${type}`;
+    toast.hidden = false;
+    window.clearTimeout(showAdminToast.timeout);
+    showAdminToast.timeout = window.setTimeout(() => {
+      toast.hidden = true;
+    }, 4000);
+  }
+
+  async function readJsonResponse(response) {
+    const responseText = await response.text();
+    let data;
+    try {
+      data = JSON.parse(responseText);
+    } catch (error) {
+      const fallback = response.statusText || `HTTP ${response.status}`;
+      throw new Error(`The server returned an unexpected response (${fallback}).`);
+    }
+    if (!response.ok) {
+      throw new Error(data.error || data.message || `The request returned HTTP ${response.status}.`);
+    }
+    return data;
+  }
+
+  async function openAssignModal(button) {
+    activeComplaintRow = button.closest('tr');
+    activeAssignUrl = activeComplaintRow.dataset.assignmentUrl;
+    const modal = document.getElementById('assignOfficerModal');
+    const select = document.getElementById('assignOfficerSelect');
+    const submit = document.getElementById('assignOfficerSubmit');
+    const currentOfficer = activeComplaintRow.dataset.assignedOfficer;
+
+    document.getElementById('assignOfficerTitle').textContent =
+      currentOfficer ? 'Reassign Officer' : 'Assign Officer';
+    document.getElementById('assignComplaintContext').textContent =
+      `${activeComplaintRow.dataset.trackingId} · Loading Gram Panchayat officers...`;
+    select.innerHTML = '<option value="">Loading officers...</option>';
+    select.disabled = true;
+    submit.disabled = true;
+    modal.hidden = false;
+
+    try {
+      const response = await fetch(activeComplaintRow.dataset.officersUrl, {
+        headers: { 'Accept': 'application/json' }
+      });
+      const data = await readJsonResponse(response);
+      document.getElementById('assignComplaintContext').textContent =
+        `${data.tracking_id} · ${data.panchayat_name}`;
+      select.innerHTML = '';
+      if (!data.officers.length) {
+        select.innerHTML = '<option value="">No officers are available for this Gram Panchayat</option>';
+        return;
+      }
+      select.innerHTML = '<option value="">Select an officer</option>';
+      data.officers.forEach(officer => {
+        const option = document.createElement('option');
+        option.value = officer.id;
+        option.textContent = officer.name;
+        if (currentOfficer === officer.name) option.selected = true;
+        select.appendChild(option);
+      });
+      select.disabled = false;
+      submit.disabled = false;
+    } catch (error) {
+      select.innerHTML = '<option value="">Unable to load officers</option>';
+      showAdminToast(error.message, 'error');
+    }
+  }
+
+  function closeAssignModal() {
+    document.getElementById('assignOfficerModal').hidden = true;
+  }
+
+  document.getElementById('assignOfficerForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const select = document.getElementById('assignOfficerSelect');
+    const submit = document.getElementById('assignOfficerSubmit');
+    if (!select.value) {
+      showAdminToast('Select an officer before assigning.', 'error');
+      return;
+    }
+    submit.disabled = true;
+    try {
+      const response = await fetch(activeAssignUrl, {
+        method: 'POST',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content
+        },
+        body: JSON.stringify({ officer_id: Number(select.value) })
+      });
+      const data = await readJsonResponse(response);
+      activeComplaintRow.dataset.assignedOfficer = data.assigned_officer_name;
+      activeComplaintRow.querySelector('[data-assigned-officer-cell]').textContent =
+        data.assigned_officer_name;
+      activeComplaintRow.querySelector('[data-status-badge]').textContent = data.status;
+      activeComplaintRow.querySelector('[data-status-badge]').className = 'badge badge-pending';
+      activeComplaintRow.querySelector('button[onclick="openAssignModal(this)"]').textContent =
+        'Reassign Officer';
+      closeAssignModal();
+      showAdminToast(data.message, 'success');
+    } catch (error) {
+      showAdminToast(error.message, 'error');
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  function openDeleteModal(button) {
+    activeComplaintRow = button.closest('tr');
+    activeDeleteUrl = activeComplaintRow.dataset.deleteUrl;
+    activeDeleteTrackingId = activeComplaintRow.dataset.trackingId;
+    document.getElementById('deleteComplaintTracking').textContent = activeDeleteTrackingId;
+    document.getElementById('deleteTrackingInput').value = '';
+    document.getElementById('deleteComplaintModal').hidden = false;
+  }
+
+  function closeDeleteModal() {
+    document.getElementById('deleteComplaintModal').hidden = true;
+  }
+
+  document.getElementById('deleteComplaintForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const input = document.getElementById('deleteTrackingInput');
+    const submit = document.getElementById('deleteComplaintSubmit');
+    if (input.value.trim() !== activeDeleteTrackingId) {
+      showAdminToast('Enter the exact tracking ID shown to confirm deletion.', 'error');
+      return;
+    }
+    submit.disabled = true;
+    try {
+      const response = await fetch(activeDeleteUrl, {
+        method: 'POST',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content
+        },
+        body: JSON.stringify({ tracking_id: input.value.trim() })
+      });
+      const data = await readJsonResponse(response);
+      activeComplaintRow.remove();
+      closeDeleteModal();
+      showAdminToast(data.message, 'success');
+    } catch (error) {
+      showAdminToast(error.message, 'error');
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      closeAssignModal();
+      closeDeleteModal();
+    }
+  });
+</script>
+{% endblock %}

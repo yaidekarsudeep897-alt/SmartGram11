@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Login Verification - SmartGram{% endblock %}
+
+{% block content %}
+<style>
+  .login-otp-red-theme .form-control:focus { border-color:#b91c1c; box-shadow:0 0 0 3px rgba(185,28,28,.18); outline:none; }
+  .login-otp-red-theme .card-title { color:#7f1d1d; }
+  .login-otp-red-theme .staff-otp-button { background:linear-gradient(135deg,#7f1d1d,#ef4444) !important; }
+  .login-otp-red-theme .staff-resend-button { color:#7f1d1d; border-color:#fca5a5; }
+  .login-otp-red-theme .staff-resend-button:hover,
+  .login-otp-red-theme .staff-resend-button:focus { color:#7f1d1d; border-color:#b91c1c; box-shadow:0 0 0 3px rgba(185,28,28,.12); }
+  .login-otp-red-theme .staff-otp-countdown { color:#7f1d1d !important; }
+  .login-otp-red-theme .staff-back-link { color:#7f1d1d; }
+</style>
+<div style="max-width:540px;margin:20px auto;padding:0 8px;">
+  <div class="card login-otp-red-theme" style="border-top:4px solid #b91c1c;">
+    <div class="card-header" style="background:#fef2f2;"><div class="card-title">Verify your login</div></div>
+    <div class="card-body">
+      <p style="color:var(--slate-600);">Enter the 6-digit verification code sent to your registered email. You must verify this code before accessing SmartGram.</p>
+      <form method="POST" action="{{ url_for('verify_login_otp') }}" autocomplete="off">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+          <label class="form-label" for="otp">Login verification code</label>
+          <input id="otp" name="otp" class="form-control" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" autocomplete="one-time-code" required style="font-size:1.5rem;letter-spacing:.45rem;text-align:center;font-weight:800;">
+        </div>
+        <button type="submit" class="btn btn-primary staff-otp-button" style="width:100%;min-height:44px;background:linear-gradient(135deg,#7f1d1d,#ef4444);border:0;font-weight:700;">Verify Login OTP</button>
+      </form>
+      <form method="POST" action="{{ url_for('verify_login_otp') }}" style="margin-top:14px;text-align:center;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="resend">
+        <button id="resend-login-otp" type="submit" class="btn btn-outline staff-resend-button" style="font-weight:700;" {% if resend_wait_seconds|default(0) > 0 %}disabled{% endif %}>Resend OTP</button>
+        <span id="login-otp-countdown" class="staff-otp-countdown" style="display:block;margin-top:8px;color:var(--slate-600);font-size:.85rem;"></span>
+      </form>
+      <div style="margin-top:18px;text-align:center;"><a class="staff-back-link" href="{{ url_for('login_staff') if session.get('pending_login_portal') == 'staff' else url_for('login_citizen') }}" style="font-weight:700;">&larr; Back to Login</a></div>
+    </div>
+  </div>
+</div>
+<script>
+  (function () {
+    var seconds = Number({{ resend_wait_seconds|default(0)|int }});
+    var button = document.getElementById('resend-login-otp');
+    var label = document.getElementById('login-otp-countdown');
+    function tick() {
+      if (seconds > 0) {
+        button.disabled = true;
+        label.textContent = 'You can resend in ' + seconds + ' seconds.';
+        seconds -= 1;
+        window.setTimeout(tick, 1000);
+      } else {
+        button.disabled = false;
+        label.textContent = '';
+      }
+    }
+    tick();
+  })();
+</script>
+{% endblock %}

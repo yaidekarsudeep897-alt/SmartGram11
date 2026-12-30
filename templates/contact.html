@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ 'ಸಂಪರ್ಕಿಸಿ - ಸ್ಮಾರ್ಟ್‌ಗ್ರಾಮ್' if current_lang == 'kn' else 'Contact Us - SmartGram' }}{% endblock %}
+{% block content %}
+<div style="max-width: 860px; margin: 0 auto;">
+  <div class="card">
+    <div class="card-header" style="background: #fef2f2;">
+      <div class="card-title" style="color: #991b1b;">
+        {{ 'ನಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಿ ಮತ್ತು ಸಹಾಯ ಕೇಂದ್ರ' if current_lang == 'kn' else 'Contact Us & Help Center' }}
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="grid-2" style="gap: 18px;">
+        <div style="padding: 16px; border: 1px solid var(--slate-200); border-radius: 10px;">
+          <strong>{{ 'ವಿಳಾಸ' if current_lang == 'kn' else 'Office / Facilitation Address' }}</strong>
+          <p style="margin: 6px 0 0; color: var(--slate-700);">{{ portal_settings.contact_address[current_lang] }}</p>
+        </div>
+        <div style="padding: 16px; border: 1px solid var(--slate-200); border-radius: 10px;">
+          <strong>{{ 'ಇಮೇಲ್ ಮತ್ತು ದೂರವಾಣಿ' if current_lang == 'kn' else 'Email & Phone' }}</strong>
+          <p style="margin: 6px 0 0; color: var(--slate-700);">
+            Email: {{ portal_settings.contact_email[current_lang] }}<br>
+            Phone: {{ portal_settings.contact_phone[current_lang] }}
+          </p>
+        </div>
+      </div>
+      <div id="support" style="margin-top: 20px; padding: 16px; background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 10px;">
+        <strong>{{ 'ತಾಂತ್ರಿಕ ಬೆಂಬಲ' if current_lang == 'kn' else 'Technical Support' }}</strong>
+        <p style="margin: 6px 0 12px; color: var(--slate-700);">{{ portal_settings.technical_support[current_lang] }}</p>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <a href="{{ url_for('submit_complaint') }}" class="btn btn-primary btn-sm">{{ t('report_problem') }}</a>
+          <a href="{{ url_for('website_feedback') }}" class="btn btn-outline btn-sm">{{ t('nav_feedback') }}</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

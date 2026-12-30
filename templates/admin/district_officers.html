@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}District Officer Accounts - SmartGram{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:22px;">
+  <div>
+    <h1 style="font-size:1.7rem;font-weight:800;color:var(--slate-900);margin:0 0 6px;">District Officer Account Management</h1>
+    <p style="color:var(--slate-600);margin:0;">Create and manage district-scoped officers. District Officer accounts are never publicly registered.</p>
+  </div>
+  <a class="btn btn-outline btn-sm" href="{{ url_for('admin_dashboard') }}">&larr; Admin Dashboard</a>
+</div>
+
+<div class="card" style="margin-bottom:24px;border-top:4px solid var(--primary);">
+  <div class="card-header"><div class="card-title">Create District Officer Account</div></div>
+  <div class="card-body">
+    <form method="post" class="grid-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="create">
+      <div class="form-group"><label class="form-label" for="name">Officer full name *</label><input class="form-control" id="name" name="name" required></div>
+      <div class="form-group"><label class="form-label" for="email">Registered email *</label><input class="form-control" id="email" name="email" type="email" required oninput="this.value=this.value.toLowerCase()"></div>
+      <div class="form-group"><label class="form-label" for="phone">Mobile number *</label><input class="form-control" id="phone" name="phone" inputmode="tel" required></div>
+      <div class="form-group"><label class="form-label" for="district_id">Assigned district *</label><select class="form-select" id="district_id" name="district_id" required><option value="">Select district</option>{% for district in districts %}<option value="{{ district.id }}">{{ district.name }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label class="form-label" for="designation">Designation *</label><input class="form-control" id="designation" name="designation" placeholder="e.g. District Nodal Officer" required></div>
+      <div class="form-group"><label class="form-label" for="account_status">Account status *</label><select class="form-select" id="account_status" name="account_status"><option value="active">Active</option><option value="suspended">Suspended</option></select></div>
+      <div class="form-group" style="grid-column:1/-1;"><label class="form-label" for="temporary_password">Temporary password *</label><input class="form-control" id="temporary_password" name="temporary_password" type="password" minlength="12" required><small style="color:var(--slate-500);">Use at least 12 characters and share it with the officer through a secure channel. Email OTP remains mandatory at every login.</small></div>
+      <div><button class="btn btn-primary" type="submit">Create District Officer</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><div class="card-title">District Officer Accounts</div></div>
+  <div class="card-body" style="padding:0;">
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Name</th><th>Email / Mobile</th><th>District</th><th>Designation</th><th>Status</th><th>Security Actions</th></tr></thead>
+        <tbody>
+        {% for officer in district_officers %}
+          <tr>
+            <td><strong>{{ officer.name }}</strong><br><small>ID #{{ officer.id }}</small></td>
+            <td>{{ officer.email }}<br><small>{{ officer.phone or 'No mobile number' }}</small></td>
+            <td>{{ officer.district_name or officer.district_officer_district_id or 'Unassigned' }}</td>
+            <td>{{ officer.designation or 'District Officer' }}</td>
+            <td><span class="badge badge-{{ 'resolved' if officer.account_status == 'active' else 'rejected' }}">{{ officer.account_status }}</span></td>
+            <td>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <details><summary class="btn btn-outline btn-sm" style="cursor:pointer;">Edit account</summary><form method="post" style="margin-top:8px;min-width:260px;display:grid;gap:6px;"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="update"><input type="hidden" name="officer_id" value="{{ officer.id }}"><input class="form-control" name="name" value="{{ officer.name }}" placeholder="Full name" required><input class="form-control" name="email" type="email" value="{{ officer.email }}" placeholder="Email" required><input class="form-control" name="phone" value="{{ officer.phone or '' }}" placeholder="Mobile number" required><input class="form-control" name="designation" value="{{ officer.designation or '' }}" placeholder="Designation" required><select class="form-select" name="district_id" required>{% for district in districts %}<option value="{{ district.id }}" {% if district.id == officer.district_id %}selected{% endif %}>{{ district.name }}</option>{% endfor %}</select><select class="form-select" name="account_status"><option value="active" {% if officer.account_status == 'active' %}selected{% endif %}>Active</option><option value="suspended" {% if officer.account_status == 'suspended' %}selected{% endif %}>Suspended</option></select><button class="btn btn-primary btn-sm" type="submit">Save changes</button></form></details>
+                <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="toggle_account_status"><input type="hidden" name="officer_id" value="{{ officer.id }}"><button class="btn btn-outline btn-sm" type="submit">{{ 'Suspend' if officer.account_status == 'active' else 'Activate' }}</button></form>
+                <details><summary class="btn btn-outline btn-sm" style="cursor:pointer;">Reset password</summary><form method="post" style="margin-top:8px;min-width:220px;"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="reset_password"><input type="hidden" name="officer_id" value="{{ officer.id }}"><input class="form-control" name="temporary_password" type="password" minlength="12" placeholder="New temporary password" required><button class="btn btn-primary btn-sm" type="submit" style="margin-top:6px;">Save reset</button></form></details>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" style="text-align:center;padding:24px;color:var(--slate-600);">No District Officer accounts have been created.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

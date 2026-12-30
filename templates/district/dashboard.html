@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}District Officer Dashboard - SmartGram{% endblock %}
+{% block content %}
+<div style="margin-bottom:22px;">
+  <h1 style="font-size:1.8rem;font-weight:800;color:var(--slate-900);">District Officer Dashboard</h1>
+  <p style="color:var(--slate-600);">Monitor and investigate officer complaints and escalated village grievances within {% if assigned_district %}<strong>{{ assigned_district.name }} district</strong>{% else %}all districts{% endif %} with a complete immutable evidence trail.</p>
+</div>
+<div class="grid-4" style="margin-bottom:24px;">
+  <div class="stat-card"><div><div class="stat-val">{{ total_escalated }}</div><div class="stat-label">Total Escalations</div></div></div>
+  <div class="stat-card"><div><div class="stat-val">{{ pending_investigations }}</div><div class="stat-label">Pending Investigations</div></div></div>
+  <div class="stat-card"><div><div class="stat-val">{{ reassigned_count }}</div><div class="stat-label">Reassigned Repairs</div></div></div>
+  <div class="stat-card"><div><div class="stat-val">{{ closed_count }}</div><div class="stat-label">Resolved / Closed</div></div></div>
+</div>
+<div class="grid-3" style="margin-bottom:24px;">
+  <div class="card"><div class="card-header"><div class="card-title">District Overview</div></div><div class="card-body"><strong>{{ panchayats|length }}</strong> Gram Panchayats<br><strong>{{ district_officers|length }}</strong> GP Officers in scope</div></div>
+  <div class="card"><div class="card-header"><div class="card-title">Investigation Modules</div></div><div class="card-body" style="display:flex;flex-wrap:wrap;gap:8px;"><a class="btn btn-outline btn-sm" href="#escalations">Citizen Escalations</a><a class="btn btn-outline btn-sm" href="#history">Action History</a><a class="btn btn-outline btn-sm" href="{{ url_for('verify_bills_dashboard') }}">Budget &amp; Bill Verification</a><a class="btn btn-outline btn-sm" href="{{ url_for('view_notifications') }}">Notifications</a></div></div>
+  <div class="card"><div class="card-header"><div class="card-title">Budget &amp; Bill Verification</div></div><div class="card-body" style="font-size:.84rem;line-height:1.8;"><div>Pending: <strong>{{ bill_status_counts.get('Submitted', 0) + bill_status_counts.get('Under Review', 0) }}</strong></div><div>Approved: <strong>{{ bill_status_counts.get('Verified', 0) }}</strong></div><div>Rejected: <strong>{{ bill_status_counts.get('Rejected', 0) }}</strong></div><div>Correction Requested: <strong>{{ bill_status_counts.get('Needs Correction', 0) }}</strong></div><a class="btn btn-primary btn-sm" href="{{ url_for('verify_bills_dashboard') }}" style="margin-top:8px;">Open Bill Verification</a></div></div>
+  <div class="card"><div class="card-header"><div class="card-title">Profile &amp; Settings</div></div><div class="card-body"><strong>{{ current_user.name }}</strong><br><small>{{ current_user.email }}</small><br><small>{{ current_user.designation or 'District Officer' }}</small></div></div>
+</div>
+<div class="grid-2" style="margin-bottom:24px;">
+  <div class="card"><div class="card-header"><div class="card-title">Gram Panchayat List</div></div><div class="card-body" style="padding:0;"><div class="table-responsive"><table class="table"><thead><tr><th>Panchayat</th><th>Block</th><th>Complaints</th></tr></thead><tbody>{% for p in panchayats[:10] %}<tr><td>{{ p.name }}</td><td>{{ p.block }}</td><td>{{ p.complaint_count or 0 }}</td></tr>{% else %}<tr><td colspan="3">No Gram Panchayats found in this district.</td></tr>{% endfor %}</tbody></table></div></div></div>
+  <div class="card"><div class="card-header"><div class="card-title">Officer Management</div></div><div class="card-body" style="padding:0;"><div class="table-responsive"><table class="table"><thead><tr><th>Officer</th><th>Designation</th><th>Status</th></tr></thead><tbody>{% for officer in district_officers[:10] %}<tr><td>{{ officer.name }}</td><td>{{ officer.designation or 'Gram Panchayat Officer' }}</td><td>{{ officer.account_status }}</td></tr>{% else %}<tr><td colspan="3">No officers found in this district.</td></tr>{% endfor %}</tbody></table></div></div></div>
+</div>
+<div class="card" style="margin-bottom:24px;border-top:4px solid var(--primary);">
+  <div class="card-header" id="escalations" style="background:#f0fdf4;">
+    <div class="card-title" style="color:#065f46;">Officer Complaints &amp; Escalations</div>
+  </div>
+  <div class="card-body" style="padding:0;">
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Escalation ID</th>
+            <th>Original Complaint</th>
+            <th>Reason</th>
+            <th>GP Officer</th>
+            <th>Panchayat / District</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in escalations %}
+          <tr>
+            <td><strong>{{ e.escalation_tracking_id }}</strong><br><small style="color:var(--slate-600);">{{ e.created_at }}</small></td>
+            <td><strong>{{ e.tracking_id }}</strong><br><small>{{ e.title }}</small></td>
+            <td><small>{{ e.reason_category or e.escalation_reason }}</small></td>
+            <td>{{ e.officer_name or 'Unassigned' }}</td>
+            <td>{{ e.panchayat_name }}<br><small style="color:var(--slate-600);">{{ e.district }}</small></td>
+            <td>
+              <span class="badge badge-{{ 'resolved' if e.status in ['Closed', 'Resolved'] else ('rejected' if e.status == 'Rejected' else 'pending') }}">{{ e.status }}</span>
+              {% if e.administrative_action %}<br><small style="color:#92400e;font-weight:600;">{{ e.administrative_action }}</small>{% endif %}
+            </td>
+            <td><a class="btn btn-sm btn-primary" href="{{ url_for('district_complaint_detail', complaint_id=e.complaint_id) }}">Investigate</a></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" style="text-align:center;padding:24px;color:var(--slate-600);">No escalated complaints in your district jurisdiction.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<div class="card" id="history">
+  <div class="card-header"><div class="card-title">Officer-wise Escalation &amp; Accountability History</div></div>
+  <div class="card-body" style="padding:0;">
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Officer</th><th>Total Escalations</th><th>Closed Cases</th><th>Warnings / Disciplinary</th></tr></thead>
+        <tbody>
+          {% for row in officer_history %}
+          <tr><td>{{ row.officer_name }}</td><td>{{ row.escalated_count }}</td><td>{{ row.closed_count or 0 }}</td><td>{{ row.warnings_count or 0 }}</td></tr>
+          {% else %}
+          <tr><td colspan="4" style="text-align:center;padding:20px;color:var(--slate-600);">No officer escalation history in your district.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<div class="card" id="reports" style="margin-top:24px;">
+  <div class="card-header"><div class="card-title">District Reports &amp; Case Status Summary</div></div>
+  <div class="card-body"><p style="margin:0;color:var(--slate-600);">This district-scoped report summary includes {{ total_escalated }} escalations, {{ pending_investigations }} active investigations, {{ reassigned_count }} rework/reassigned cases and {{ closed_count }} closed or rejected cases. Every investigation action is retained in the immutable audit log.</p></div>
+</div>
+{% endblock %}

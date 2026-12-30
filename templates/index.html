@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block title %}Karnataka Gram Panchayat Services | SmartGram{% endblock %}
+
+{% block content %}
+<!-- Important Announcement Strip -->
+<div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 10px 16px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+  <div style="font-size: 0.88rem; color: #991b1b; font-weight: 600;">
+    📢 {{ portal_settings.homepage_announcement[current_lang] }}
+  </div>
+  <a href="{{ url_for('notice_board') }}" class="btn btn-sm btn-outline" style="white-space: nowrap;">
+    <span data-i18n="all_notices">{{ t('all_notices') }}</span> &rarr;
+  </a>
+</div>
+
+<!-- Hero Section -->
+<div class="home-hero">
+  <video
+    class="home-hero-background"
+    autoplay
+    muted
+    loop
+    playsinline
+    preload="metadata"
+    aria-hidden="true">
+    <source src="{{ url_for('static', filename='videos/gemini_generated_video_d222af98.mp4') }}" type="video/mp4">
+  </video>
+  <div class="home-hero-overlay" aria-hidden="true"></div>
+
+  <div class="home-hero-layout">
+    <div class="home-hero-content">
+    <span class="home-hero-eyebrow" data-i18n="hero_eyebrow">
+      {{ t('hero_eyebrow') }}
+    </span>
+    <h1 class="home-hero-title" data-i18n="hero_title">
+      {{ t('hero_title') }}
+    </h1>
+    <p class="home-hero-description" data-i18n="hero_description">
+      {{ t('hero_description') }}
+    </p>
+
+    <!-- Quick Action Buttons -->
+    <div class="home-hero-actions">
+      <a href="{{ url_for('submit_complaint') }}" class="btn btn-lg" style="background-color: #f59e0b; color: #1e293b; font-weight: 700;">
+        📢 <span data-i18n="report_problem_cta">{{ t('report_problem_cta') }}</span>
+      </a>
+      <a href="{{ url_for('public_map') }}" class="btn btn-lg btn-secondary" style="background: rgba(255,255,255,0.15); color: #fff; border-color: rgba(255,255,255,0.3);">
+        🗺️ <span data-i18n="view_problem_map">{{ t('view_problem_map') }}</span>
+      </a>
+      <a href="{{ url_for('public_budget') }}" class="btn btn-lg btn-secondary" style="background: rgba(255,255,255,0.15); color: #fff; border-color: rgba(255,255,255,0.3);">
+        📊 <span data-i18n="public_budget_tracker">{{ t('public_budget_tracker') }}</span>
+      </a>
+    </div>
+
+    <!-- Direct Grievance Tracking Bar -->
+    <div class="home-tracking-panel">
+      <form class="home-tracking-form" action="{{ url_for('track_complaint_public') }}" method="GET">
+        <input class="home-tracking-input" type="text" name="tracking_id" placeholder="{{ t('enter_tracking_id') }}" data-i18n-placeholder="enter_tracking_id" required>
+        <button type="submit" class="btn btn-primary home-tracking-button" data-i18n="track_status">{{ t('track_status') }}</button>
+      </form>
+    </div>
+    </div>
+  </div>
+</div>
+
+<!-- Live KPIs / Stats Counter -->
+<div class="grid-3" style="margin-bottom: 36px;">
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #dbeafe; color: #1e40af;">📋</div>
+    <div>
+      <div class="stat-val">{{ total_complaints }}</div>
+      <div class="stat-label" data-i18n="kpi_total_grievances">{{ t('kpi_total_grievances') }}</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #dcfce7; color: #166534;">✅</div>
+    <div>
+      <div class="stat-val">{{ resolution_rate }}%</div>
+      <div class="stat-label"><span data-i18n="kpi_resolution_rate">{{ t('kpi_resolution_rate') }}</span> ({{ resolved_complaints }} <span data-i18n="kpi_resolved">{{ t('kpi_resolved') }}</span>)</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #ffedd5; color: #c2410c;">🏗️</div>
+    <div>
+      <div class="stat-val">{{ total_projects }}</div>
+      <div class="stat-label" data-i18n="kpi_development_works">{{ t('kpi_development_works') }}</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 2. Core Citizen Service Categories -->
+<div style="margin-bottom: 40px;">
+  <div style="text-align: center; max-width: 650px; margin: 0 auto 28px;">
+    <h2 style="font-size: 1.85rem; font-weight: 800; color: var(--slate-900); margin-bottom: 8px;" data-i18n="core_categories_title">
+      {{ t('core_categories_title') }}
+    </h2>
+    <p style="color: var(--slate-600); font-size: 0.95rem;" data-i18n="core_categories_subtitle">
+      {{ t('core_categories_subtitle') }}
+    </p>
+  </div>
+
+  <div class="grid-1 homepage-section">
+    <!-- Category 1: Village Problems -->
+    <div class="card" style="border-top: 4px solid #1e3a8a; height: 100%;">
+      <div class="card-body">
+        <div style="font-size: 2.2rem; margin-bottom: 12px;">🏡</div>
+        <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--slate-900); margin-bottom: 8px;" data-i18n="village_problems_title">{{ t('village_problems_title') }}</h3>
+        <p style="color: var(--slate-600); font-size: 0.88rem; line-height: 1.6; margin-bottom: 16px;" data-i18n="village_problems_desc">
+          {{ t('village_problems_desc') }}
+        </p>
+        <ul style="font-size: 0.82rem; color: var(--slate-700); margin-bottom: 20px; padding-left: 18px; line-height: 1.8;">
+          <li data-i18n="vp_roads">{{ t('vp_roads') }}</li>
+          <li data-i18n="vp_water">{{ t('vp_water') }}</li>
+          <li data-i18n="vp_electricity">{{ t('vp_electricity') }}</li>
+          <li data-i18n="vp_drainage">{{ t('vp_drainage') }}</li>
+          <li data-i18n="vp_sanitation">{{ t('vp_sanitation') }}</li>
+          <li data-i18n="vp_other">{{ t('vp_other') }}</li>
+        </ul>
+        <a href="{{ url_for('submit_complaint') }}?category=Village+Problems" class="btn btn-outline btn-sm" style="width: 100%;">
+          <span data-i18n="report_problem">{{ t('report_problem') }}</span> &rarr;
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. Main Workflow -->
+<div class="card workflow-card homepage-section" style="margin-bottom: 40px; background: #ffffff; border: 1px solid var(--slate-200);">
+  <div class="card-header workflow-card-header" style="background: var(--slate-50);">
+    <div class="card-title">🔄 <span data-i18n="workflow_title">{{ t('workflow_title') }}</span></div>
+    <span style="font-size: 0.8rem; color: var(--slate-600); font-weight: 600;" data-i18n="workflow_subtitle">{{ t('workflow_subtitle') }}</span>
+  </div>
+  <div class="card-body">
+    <ol class="workflow-steps" aria-label="Complaint resolution steps">
+      <li class="workflow-step">
+        <span class="workflow-number">1</span>
+        <div class="workflow-copy">
+          <div class="workflow-title" data-i18n="wf_step1_title">{{ t('wf_step1_title') }}</div>
+          <div class="workflow-description" data-i18n="wf_step1_desc">{{ t('wf_step1_desc') }}</div>
+        </div>
+      </li>
+      <li class="workflow-step">
+        <span class="workflow-number">2</span>
+        <div class="workflow-copy">
+          <div class="workflow-title" data-i18n="wf_step2_title">{{ t('wf_step2_title') }}</div>
+          <div class="workflow-description" data-i18n="wf_step2_desc">{{ t('wf_step2_desc') }}</div>
+        </div>
+      </li>
+      <li class="workflow-step">
+        <span class="workflow-number">3</span>
+        <div class="workflow-copy">
+          <div class="workflow-title" data-i18n="wf_step3_title">{{ t('wf_step3_title') }}</div>
+          <div class="workflow-description" data-i18n="wf_step3_desc">{{ t('wf_step3_desc') }}</div>
+        </div>
+      </li>
+      <li class="workflow-step">
+        <span class="workflow-number">4</span>
+        <div class="workflow-copy">
+          <div class="workflow-title" data-i18n="wf_step4_title">{{ t('wf_step4_title') }}</div>
+          <div class="workflow-description" data-i18n="wf_step4_desc">{{ t('wf_step4_desc') }}</div>
+        </div>
+      </li>
+      <li class="workflow-step">
+        <span class="workflow-number">5</span>
+        <div class="workflow-copy">
+          <div class="workflow-title" data-i18n="wf_step5_title">{{ t('wf_step5_title') }}</div>
+          <div class="workflow-description" data-i18n="wf_step5_desc">{{ t('wf_step5_desc') }}</div>
+        </div>
+      </li>
+    </ol>
+  </div>
+</div>
+
+<!-- Recently Resolved Village Problems -->
+<div class="grid-1 homepage-section recent-resolved-section">
+  <!-- Recent Resolved Cases -->
+  <div class="card recent-resolved-card">
+    <div class="card-header">
+      <div class="card-title">✅ <span data-i18n="recent_resolved_title">{{ t('recent_resolved_title') }}</span></div>
+      <a href="{{ url_for('public_map') }}" style="font-size: 0.82rem; font-weight: 600;"><span data-i18n="view_map">{{ t('view_map') }}</span> &rarr;</a>
+    </div>
+    <div class="card-body" style="padding: 0;">
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th data-i18n="th_tracking_id">{{ t('th_tracking_id') }}</th>
+              <th data-i18n="th_category">{{ t('th_category') }}</th>
+              <th data-i18n="th_issue_title">{{ t('th_issue_title') }}</th>
+              <th data-i18n="th_panchayat">{{ t('th_panchayat') }}</th>
+              <th data-i18n="th_action">{{ t('th_action') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in recent_resolved %}
+              <tr>
+                <td><strong>{{ r.tracking_id }}</strong></td>
+                <td><span class="badge badge-resolved">{{ r.category }}</span></td>
+                <td>{{ r.title[:38] }}{% if r.title|length > 38 %}...{% endif %}</td>
+                <td>{{ r.panchayat_name }}</td>
+                <td><a href="{{ url_for('track_complaint_public') }}?tracking_id={{ r.tracking_id }}" class="btn btn-sm btn-outline" data-i18n="timeline">{{ t('timeline') }}</a></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" style="text-align: center; color: #64748b; padding: 20px;" data-i18n="no_resolved_yet">{{ t('no_resolved_yet') }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Latest Notices Section -->
+<div class="card homepage-section latest-notices-card" style="margin-top: 24px;">
+  <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+    <div class="card-title">📢 <span data-i18n="latest_notices">{{ t('latest_notices') }}</span></div>
+    <a href="{{ url_for('notice_board') }}" class="btn btn-sm btn-outline"><span data-i18n="view_notice_board">{{ t('view_notice_board') }}</span> &rarr;</a>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    {% for notice in latest_notices %}
+      <div style="padding: 14px 18px; border-bottom: 1px solid var(--slate-200); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <div>
+          <span class="badge badge-assigned" style="margin-right: 6px;">{{ notice.category }}</span>
+          <strong>{{ (notice.title_kn if current_lang == 'kn' and notice.title_kn else notice.title) }}</strong>
+          <div style="font-size: 0.78rem; color: #64748b; margin-top: 2px;">{{ notice.publish_date }}</div>
+        </div>
+        <a href="{{ url_for('notice_board') }}" class="btn btn-sm btn-outline" data-i18n="view_details">{{ t('view_details') }}</a>
+      </div>
+    {% else %}
+      <div style="padding: 20px; text-align: center; color: #64748b;" data-i18n="no_active_notices">
+        {{ t('no_active_notices') }}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Email Notification Management - SmartGram Admin{% endblock %}
+
+{% block content %}
+<div style="max-width: 1200px; margin: 0 auto;">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+    <div>
+      <h1 style="font-size: 1.7rem; font-weight: 800; color: var(--slate-900);">Email Notification Management</h1>
+      <p style="color: var(--slate-600);">SMTP acceptance records submission only; it does not confirm delivery or that an email was opened.</p>
+    </div>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary btn-sm">&larr; Dashboard</a>
+  </div>
+
+  <div class="grid-4" style="margin-bottom: 24px;">
+    <div class="stat-card"><div><div class="stat-val">{{ stats.total or 0 }}</div><div class="stat-label">Total Notifications</div></div></div>
+    <div class="stat-card"><div><div class="stat-val">{{ stats.sent or 0 }}</div><div class="stat-label">Accepted by SMTP</div></div></div>
+    <div class="stat-card"><div><div class="stat-val">{{ stats.pending or 0 }}</div><div class="stat-label">Pending</div></div></div>
+    <div class="stat-card"><div><div class="stat-val">{{ stats.failed or 0 }}</div><div class="stat-label">Failed</div></div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Email History ({{ total_logs }})</div></div>
+    <div class="card-body">
+      <form method="GET" action="{{ url_for('admin_email') }}" class="grid-4" style="align-items: end; margin-bottom: 16px;">
+        <div class="form-group">
+          <label class="form-label" for="q">Tracking ID</label>
+          <input class="form-control" id="q" name="q" value="{{ search }}" placeholder="Search tracking ID">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="status">Status</label>
+          <select class="form-select" id="status" name="status">
+            <option value="">All statuses</option>
+            {% for status in ['PENDING', 'SENT', 'FAILED'] %}
+              <option value="{{ status }}" {% if status_filter == status %}selected{% endif %}>{{ status }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="start_date">From</label>
+          <input class="form-control" type="date" id="start_date" name="start_date" value="{{ start_date }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="end_date">To</label>
+          <input class="form-control" type="date" id="end_date" name="end_date" value="{{ end_date }}">
+        </div>
+        <button type="submit" class="btn btn-primary">Filter</button>
+      </form>
+
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr><th>Created</th><th>Complaint</th><th>Recipient</th><th>Status</th><th>Attempts</th><th>Details</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            {% for item in logs %}
+              <tr>
+                <td>{{ item.created_at }}</td>
+                <td>
+                  <strong>{{ item.tracking_id }}</strong><br>
+                  <small>{{ item.registration_number }} · {{ item.category }}</small><br>
+                  <small>{{ item.panchayat_name }}</small>
+                </td>
+                <td>{{ item.recipient_email or 'No valid registered email' }}</td>
+                <td>
+                  <span class="badge {% if item.delivery_status == 'SENT' %}badge-assigned{% elif item.delivery_status == 'FAILED' %}badge-high{% else %}badge-pending{% endif %}">{{ item.delivery_status }}</span>
+                  {% if item.sent_at %}<br><small>SMTP accepted: {{ item.sent_at }}</small>{% endif %}
+                </td>
+                <td>{{ item.attempt_count }}</td>
+                <td style="max-width: 280px; white-space: normal;">{{ item.error_message or item.subject }}</td>
+                <td>
+                  {% if item.delivery_status != 'SENT' %}
+                    <form method="POST" action="{{ url_for('admin_retry_email', notification_id=item.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-sm btn-outline">Retry</button>
+                    </form>
+                  {% else %}—{% endif %}
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="7" style="text-align: center; color: var(--slate-600); padding: 20px;">No email notifications match these filters.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if total_pages > 1 %}
+        <div style="display: flex; justify-content: space-between; margin-top: 16px;">
+          {% if page > 1 %}
+            <a class="btn btn-sm btn-outline" href="{{ url_for('admin_email', q=search, status=status_filter, start_date=start_date, end_date=end_date, page=page-1) }}">Previous</a>
+          {% else %}<span></span>{% endif %}
+          <span>Page {{ page }} of {{ total_pages }}</span>
+          {% if page < total_pages %}
+            <a class="btn btn-sm btn-outline" href="{{ url_for('admin_email', q=search, status=status_filter, start_date=start_date, end_date=end_date, page=page+1) }}">Next</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

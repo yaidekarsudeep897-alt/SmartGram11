@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}SmartGram - Village Development System{% endblock %}</title>
+  <meta name="theme-color" content="#b5121b">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+  
+  <!-- Inter & Noto Sans Kannada Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Kannada:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body.lang-kn, body.lang-kn button, body.lang-kn input, body.lang-kn select, body.lang-kn textarea {
+      font-family: 'Noto Sans Kannada', 'Inter', sans-serif;
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+    body.lang-kn .nav-link,
+    body.lang-kn .btn {
+      line-height: 1.35;
+      white-space: normal;
+      text-align: center;
+    }
+    .sg-lang-switch {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(15, 23, 42, 0.25);
+    }
+    .sg-lang-btn {
+      border: 0;
+      background: transparent;
+      color: #ffffff;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      cursor: pointer;
+      line-height: 1.3;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .sg-lang-btn.is-active {
+      background: #ffffff;
+      color: #991b1b;
+    }
+    .sg-a11y-btn {
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(15, 23, 42, 0.25);
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    body.sg-high-contrast {
+      filter: contrast(1.18);
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    body.sg-high-contrast .card,
+    body.sg-high-contrast .gov-navbar,
+    body.sg-high-contrast .stat-card {
+      background: #111827 !important;
+      color: #f8fafc !important;
+      border-color: #facc15 !important;
+    }
+    body.sg-high-contrast a {
+      color: #fde047 !important;
+    }
+    .sg-header-search {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 999px;
+      padding: 2px 4px 2px 10px;
+    }
+    .sg-header-search input {
+      border: 0;
+      background: transparent;
+      color: #ffffff;
+      font-size: 0.74rem;
+      width: 115px;
+      outline: none;
+    }
+    .sg-header-search input::placeholder { color: rgba(255, 255, 255, 0.75); }
+    .sg-header-search button {
+      border: 0;
+      background: #ffffff;
+      color: #991b1b;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      cursor: pointer;
+    }
+  </style>
+  
+  <!-- Leaflet CSS for Maps -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  
+  <!-- Chart.js for Budget Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css', v='20261227') }}">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body
+  class="{% if current_lang == 'kn' %}lang-kn{% endif %}"
+  data-user-id="{{ current_user.id if current_user else '' }}"
+  data-user-role="{{ current_user.role if current_user else '' }}"
+  data-panchayat-id="{{ current_user.panchayat_id if current_user and current_user.panchayat_id else '' }}">
+
+  <!-- Top Governance Bar -->
+  <div class="gov-top-bar">
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <span data-i18n="top_bar_gov">{{ t('top_bar_gov') }}</span>
+      <span style="opacity: 0.6;">|</span>
+      <span data-i18n="top_bar_portal">{{ t('top_bar_portal') }}</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+      <form class="sg-header-search" action="{{ url_for('track_complaint_public') }}" method="GET" role="search">
+        <input type="text" name="tracking_id" placeholder="{{ 'ದೂರು ಐಡಿ ಹುಡುಕಿ' if current_lang == 'kn' else 'Search ID...' }}" aria-label="Search complaint tracking ID">
+        <button type="submit">{{ 'ಹುಡುಕಿ' if current_lang == 'kn' else 'Go' }}</button>
+      </form>
+      <div style="display: inline-flex; gap: 4px; align-items: center;" role="group" aria-label="Accessibility controls">
+        <button type="button" class="sg-a11y-btn" data-font-scale="90" title="Decrease text size">A-</button>
+        <button type="button" class="sg-a11y-btn" data-font-scale="100" title="Reset text size">A</button>
+        <button type="button" class="sg-a11y-btn" data-font-scale="112" title="Increase text size">A+</button>
+        <button type="button" class="sg-a11y-btn" id="sg-contrast-toggle" title="Toggle high contrast">◐</button>
+      </div>
+      <div class="sg-lang-switch" role="group" aria-label="Language selector">
+        <button type="button" class="sg-lang-btn {% if current_lang != 'kn' %}is-active{% endif %}" data-lang-switch="en" data-no-i18n aria-pressed="{{ 'true' if current_lang != 'kn' else 'false' }}">English</button>
+        <button type="button" class="sg-lang-btn {% if current_lang == 'kn' %}is-active{% endif %}" data-lang-switch="kn" data-no-i18n aria-pressed="{{ 'true' if current_lang == 'kn' else 'false' }}">ಕನ್ನಡ</button>
+      </div>
+      <a href="{{ url_for('track_complaint_public') }}" style="color: #fef08a; font-weight: 600; text-decoration: none;">🔍 <span data-i18n="track_grievance">{{ t('track_grievance') }}</span></a>
+      {% if not current_user %}
+        <a href="{{ url_for('login') }}" style="color: #ffffff; text-decoration: none; font-weight: 600;" data-i18n="sign_in">{{ t('sign_in') }}</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Main Navbar -->
+  <nav class="gov-navbar">
+    <div class="nav-container">
+      <a href="{{ url_for('index') }}" class="brand-wrapper">
+        <img class="brand-emblem" src="{{ url_for('static', filename='icons/ka-logo.png') }}" alt="Karnataka emblem">
+        <div class="brand-title">
+          <span data-i18n="brand_name">{{ t('brand_name') }}</span>
+          <span class="brand-subtitle">{{ 'ಗ್ರಾಮದ ಸಮಸ್ಯೆ ನಿರ್ವಹಣೆ ಮತ್ತು ಅಭಿವೃದ್ಧಿ ಪೋರ್ಟಲ್' if current_lang == 'kn' else 'Village Problem Management and Development Portal' }}</span>
+        </div>
+      </a>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-navigation" aria-label="Open navigation menu">
+        <span class="nav-toggle-icon" aria-hidden="true"></span>
+        <span class="nav-toggle-label">Menu</span>
+      </button>
+
+      <div class="nav-menu" id="main-navigation">
+      <ul class="nav-links">
+        <li><a href="{{ url_for('index') }}" class="nav-link" data-i18n="nav_home">{{ t('nav_home') }}</a></li>
+        <li><a href="{{ url_for('about_page') }}" class="nav-link">{{ 'ನಮ್ಮ ಬಗ್ಗೆ' if current_lang == 'kn' else 'About SmartGram' }}</a></li>
+        <li><a href="{{ url_for('submit_complaint') }}" class="nav-link">{{ 'ಗ್ರಾಮದ ಸಮಸ್ಯೆಗಳು' if current_lang == 'kn' else 'Village Problems' }}</a></li>
+        <li><a href="{{ url_for('track_complaint_public') }}" class="nav-link">{{ 'ದೂರು ಟ್ರ್ಯಾಕಿಂಗ್' if current_lang == 'kn' else 'Complaint Tracking' }}</a></li>
+        <li><a href="{{ url_for('public_map') }}" class="nav-link" data-i18n="nav_problem_map">{{ t('nav_problem_map') }}</a></li>
+        <li><a href="{{ url_for('public_schemes') }}" class="nav-link" data-i18n="nav_schemes">{{ t('nav_schemes') }}</a></li>
+        <li><a href="{{ url_for('public_budget') }}" class="nav-link" data-i18n="nav_budget">{{ t('nav_budget') }}</a></li>
+        <li><a href="{{ url_for('notice_board') }}" class="nav-link">{{ 'ಸೂಚನಾ ಫಲಕ' if current_lang == 'kn' else 'Notice Board' }}</a></li>
+        <li><a href="{{ url_for('contact_page') }}" class="nav-link">{{ 'ಸಂಪರ್ಕಿಸಿ' if current_lang == 'kn' else 'Contact Us' }}</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        {% if current_user %}
+          <!-- In-app notifications bell -->
+          <a href="{{ url_for('view_notifications') }}" class="btn btn-outline btn-sm" style="position: relative; padding: 6px 10px;" title="Notifications">
+            🔔
+            {% if unread_notifications_count > 0 %}
+              <span style="position: absolute; top: -5px; right: -5px; background: #ef4444; color: white; border-radius: 9999px; padding: 2px 6px; font-size: 0.7rem; font-weight: bold;">
+                {{ unread_notifications_count }}
+              </span>
+            {% endif %}
+          </a>
+
+          <!-- Role-based Dashboard Link -->
+          {% if current_user.role == 'citizen' %}
+            <a href="{{ url_for('citizen_dashboard') }}" class="btn btn-primary btn-sm">My Dashboard</a>
+            <a href="{{ url_for('submit_complaint') }}" class="btn btn-success btn-sm">+ Report Issue</a>
+            <a href="{{ url_for('email_notification_preferences') }}" class="btn btn-outline btn-sm">Email Preferences</a>
+          {% elif current_user.role == 'officer' %}
+            <a href="{{ url_for('officer_dashboard') }}" class="btn btn-primary btn-sm">Officer Console</a>
+            <a href="{{ url_for('officer_scheme_applications') }}" class="btn btn-outline btn-sm">Scheme Applications</a>
+            <a href="{{ url_for('email_notification_preferences') }}" class="btn btn-outline btn-sm">Email Preferences</a>
+          {% elif current_user.role == 'admin' %}
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-primary btn-sm">Admin Portal</a>
+            <a href="{{ url_for('admin_email_monitor') }}" class="btn btn-outline btn-sm">Email Monitor</a>
+          {% elif current_user.role == 'district_officer' %}
+            <a href="{{ url_for('district_dashboard') }}" class="btn btn-primary btn-sm">District Dashboard</a>
+            <a href="{{ url_for('verify_bills_dashboard') }}" class="btn btn-outline btn-sm">Budget &amp; Bills</a>
+            <a href="{{ url_for('view_notifications') }}" class="btn btn-outline btn-sm">Notifications</a>
+            <a href="{{ url_for('email_notification_preferences') }}" class="btn btn-outline btn-sm">Email Preferences</a>
+          {% endif %}
+
+          <!-- User Badge -->
+          <div class="user-badge">
+            <span>{{ current_user.name.split()[0] }}</span>
+            <span class="role-pill role-{{ current_user.role }}">{{ current_user.role }}</span>
+            <a href="{{ url_for('logout') }}" title="Sign Out" style="color: #64748b; font-size: 0.8rem; margin-left: 4px;">Sign Out</a>
+          </div>
+        {% else %}
+          <a href="{{ url_for('login') }}" class="btn btn-outline btn-sm">Sign In</a>
+          <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">Citizen Register</a>
+        {% endif %}
+      </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Flash Messages -->
+  <div class="flash-container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">
+            <span>{{ message }}</span>
+            <button onclick="this.parentElement.remove()" style="background: none; border: none; font-size: 1.1rem; cursor: pointer; color: inherit;">&times;</button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
+
+  <!-- Main Content Block -->
+  <main class="main-wrapper">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Footer -->
+  <footer class="gov-footer">
+    <div class="footer-container">
+      <div class="grid-3" style="margin-bottom: 24px;">
+        <div>
+          <div style="font-size: 0.9rem; font-weight: 700; color: #ffffff; margin-bottom: 12px; text-transform: uppercase;">
+            {{ 'ವಿಷಯ ಮತ್ತು ನೀತಿಗಳು' if current_lang == 'kn' else 'Content and Policies' }}
+          </div>
+          <ul style="list-style: none; padding: 0; font-size: 0.82rem; color: #94a3b8; display: flex; flex-direction: column; gap: 7px;">
+            <li><a href="{{ url_for('policy_page', slug='website-policies') }}" style="color: #cbd5e1;">{{ 'ವೆಬ್‌ಸೈಟ್ ನೀತಿಗಳು' if current_lang == 'kn' else 'Website Policies' }}</a></li>
+            <li><a href="{{ url_for('policy_page', slug='terms-and-conditions') }}" style="color: #cbd5e1;">{{ 'ನಿಯಮಗಳು ಮತ್ತು ಷರತ್ತುಗಳು' if current_lang == 'kn' else 'Terms and Conditions' }}</a></li>
+            <li><a href="{{ url_for('policy_page', slug='privacy-policy') }}" style="color: #cbd5e1;">{{ 'ಗೌಪ್ಯತಾ ನೀತಿ' if current_lang == 'kn' else 'Privacy Policy' }}</a></li>
+            <li><a href="{{ url_for('policy_page', slug='copyright-policy') }}" style="color: #cbd5e1;">{{ 'ಹಕ್ಕುಸ್ವಾಮ್ಯ ನೀತಿ' if current_lang == 'kn' else 'Copyright Policy' }}</a></li>
+            <li><a href="{{ url_for('policy_page', slug='hyperlinking-policy') }}" style="color: #cbd5e1;">{{ 'ಹೈಪರ್‌ಲಿಂಕ್ ನೀತಿ' if current_lang == 'kn' else 'Hyperlinking Policy' }}</a></li>
+            <li><a href="{{ url_for('policy_page', slug='disclaimer') }}" style="color: #cbd5e1;">{{ 'ಹಕ್ಕು ನಿರಾಕರಣೆ' if current_lang == 'kn' else 'Disclaimer' }}</a></li>
+            <li><a href="{{ url_for('policy_page', slug='accessibility-statement') }}" style="color: #cbd5e1;">{{ 'ಪ್ರವೇಶಾರ್ಹತೆ ಹೇಳಿಕೆ' if current_lang == 'kn' else 'Accessibility Statement' }}</a></li>
+            <li><a href="{{ url_for('policy_page', slug='security-policy') }}" style="color: #cbd5e1;">{{ 'ಭದ್ರತಾ ನೀತಿ' if current_lang == 'kn' else 'Security Policy' }}</a></li>
+            <li><a href="{{ url_for('submit_complaint') }}" style="color: #cbd5e1;">{{ 'ದೂರು ಪರಿಹಾರ' if current_lang == 'kn' else 'Grievance Redressal' }}</a></li>
+          </ul>
+        </div>
+        <div>
+          <div style="font-size: 0.9rem; font-weight: 700; color: #ffffff; margin-bottom: 12px; text-transform: uppercase;">
+            {{ 'ತ್ವರಿತ ಲಿಂಕ್‌ಗಳು' if current_lang == 'kn' else 'Quick Links' }}
+          </div>
+          <ul style="list-style: none; padding: 0; font-size: 0.82rem; color: #94a3b8; display: flex; flex-direction: column; gap: 7px;">
+            <li><a href="{{ url_for('index') }}" style="color: #cbd5e1;">{{ t('nav_home') }}</a></li>
+            <li><a href="{{ url_for('about_page') }}" style="color: #cbd5e1;">{{ 'ನಮ್ಮ ಬಗ್ಗೆ' if current_lang == 'kn' else 'About SmartGram' }}</a></li>
+            <li><a href="{{ url_for('submit_complaint') }}" style="color: #cbd5e1;">{{ 'ಗ್ರಾಮದ ಸಮಸ್ಯೆಗಳು' if current_lang == 'kn' else 'Village Problems' }}</a></li>
+            <li><a href="{{ url_for('public_schemes') }}" style="color: #cbd5e1;">{{ t('government_schemes') }}</a></li>
+            <li><a href="{{ url_for('public_budget') }}" style="color: #cbd5e1;">{{ t('public_budget') }}</a></li>
+            <li><a href="{{ url_for('contact_page') }}" style="color: #cbd5e1;">{{ 'ಸಂಪರ್ಕಿಸಿ' if current_lang == 'kn' else 'Contact Us' }}</a></li>
+            <li><a href="{{ url_for('contact_page') }}#support" style="color: #cbd5e1;">{{ 'ಸಹಾಯ ಮತ್ತು ಬೆಂಬಲ' if current_lang == 'kn' else 'Help and Support' }}</a></li>
+            <li><a href="{{ url_for('website_feedback') }}" style="color: #cbd5e1;">{{ t('nav_feedback') }}</a></li>
+            <li><a href="{{ url_for('sitemap_page') }}" style="color: #cbd5e1;">{{ 'ಸೈಟ್‌ಮ್ಯಾಪ್' if current_lang == 'kn' else 'Sitemap' }}</a></li>
+          </ul>
+        </div>
+        <div>
+          <div style="font-size: 0.9rem; font-weight: 700; color: #ffffff; margin-bottom: 12px; text-transform: uppercase;">
+            {{ 'ಪೋರ್ಟಲ್ ಮಾಹಿತಿ' if current_lang == 'kn' else 'Portal Information' }}
+          </div>
+          <div style="font-size: 0.82rem; color: #cbd5e1; line-height: 1.7;">
+            <div><strong>{{ 'ಕೊನೆಯ ನವೀಕರಣ' if current_lang == 'kn' else 'Last Updated' }}:</strong> {{ portal_settings.last_updated[current_lang] }}</div>
+            <div><strong>{{ 'ಪೋರ್ಟಲ್ ಅಂಕಿಅಂಶ' if current_lang == 'kn' else 'Portal Statistics' }}:</strong> {{ panchayat_count|int }} {{ 'ಗ್ರಾಮ ಪಂಚಾಯಿತಿಗಳು' if current_lang == 'kn' else 'Gram Panchayats' }}</div>
+            <div><strong>{{ 'ನಾಗರಿಕ ಭಾಗವಹಿಸುವಿಕೆ' if current_lang == 'kn' else 'Citizen Engagement' }}:</strong> <a href="{{ url_for('notice_board') }}" style="color: #fde047;">{{ 'ಸೂಚನಾ ಫಲಕ' if current_lang == 'kn' else 'Notice Board' }}</a></div>
+            <div style="margin-top: 6px; color: #94a3b8;"><strong>{{ 'ತಾಂತ್ರಿಕ ಬೆಂಬಲ' if current_lang == 'kn' else 'Technical Support' }}:</strong> {{ portal_settings.technical_support[current_lang] }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>© {{ current_year }} SmartGram — {{ 'ಗ್ರಾಮದ ಸಮಸ್ಯೆ ನಿರ್ವಹಣೆ ಮತ್ತು ಅಭಿವೃದ್ಧಿ ಪೋರ್ಟಲ್' if current_lang == 'kn' else 'Village Problem Management and Development Portal' }}.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- Main JS -->
+  <script>
+    window.SMARTGRAM_LANG = {{ current_lang|default('en')|tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='js/i18n.js', v='20261226-2') }}"></script>
+  <script>
+    (function () {
+      const savedScale = localStorage.getItem('sg_font_scale');
+      if (savedScale) document.documentElement.style.fontSize = savedScale + '%';
+      if (localStorage.getItem('sg_high_contrast') === '1') {
+        document.body.classList.add('sg-high-contrast');
+      }
+      document.querySelectorAll('[data-font-scale]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const scale = btn.getAttribute('data-font-scale');
+          document.documentElement.style.fontSize = scale + '%';
+          try { localStorage.setItem('sg_font_scale', scale); } catch (e) {}
+        });
+      });
+      const contrastBtn = document.getElementById('sg-contrast-toggle');
+      if (contrastBtn) {
+        contrastBtn.addEventListener('click', function () {
+          const active = document.body.classList.toggle('sg-high-contrast');
+          try { localStorage.setItem('sg_high_contrast', active ? '1' : '0'); } catch (e) {}
+        });
+      }
+    })();
+  </script>
+  <script src="{{ url_for('static', filename='js/main.js', v='20261207-location-init') }}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

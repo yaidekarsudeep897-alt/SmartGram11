@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ 'ಸೈಟ್‌ಮ್ಯಾಪ್ - ಸ್ಮಾರ್ಟ್‌ಗ್ರಾಮ್' if current_lang == 'kn' else 'Sitemap - SmartGram' }}{% endblock %}
+{% block content %}
+<div style="max-width: 900px; margin: 0 auto;">
+  <div class="card">
+    <div class="card-header"><div class="card-title">{{ 'ಸೈಟ್‌ಮ್ಯಾಪ್' if current_lang == 'kn' else 'Portal Sitemap' }}</div></div>
+    <div class="card-body">
+      <div class="grid-3" style="gap: 20px;">
+        <div>
+          <h3>{{ 'ಮುಖ್ಯ ಪುಟಗಳು' if current_lang == 'kn' else 'Main Pages' }}</h3>
+          <ul style="line-height: 1.9;">
+            <li><a href="{{ url_for('index') }}">{{ t('nav_home') }}</a></li>
+            <li><a href="{{ url_for('about_page') }}">{{ 'ನಮ್ಮ ಬಗ್ಗೆ' if current_lang == 'kn' else 'About SmartGram' }}</a></li>
+            <li><a href="{{ url_for('submit_complaint') }}">{{ 'ಗ್ರಾಮದ ಸಮಸ್ಯೆಗಳು' if current_lang == 'kn' else 'Village Problems' }}</a></li>
+            <li><a href="{{ url_for('track_complaint_public') }}">{{ 'ದೂರು ಟ್ರ್ಯಾಕಿಂಗ್' if current_lang == 'kn' else 'Complaint Tracking' }}</a></li>
+            <li><a href="{{ url_for('public_map') }}">{{ t('nav_problem_map') }}</a></li>
+            <li><a href="{{ url_for('public_schemes') }}">{{ t('government_schemes') }}</a></li>
+            <li><a href="{{ url_for('public_budget') }}">{{ t('public_budget') }}</a></li>
+            <li><a href="{{ url_for('notice_board') }}">{{ 'ಸೂಚನಾ ಫಲಕ' if current_lang == 'kn' else 'Notice Board' }}</a></li>
+            <li><a href="{{ url_for('contact_page') }}">{{ 'ಸಂಪರ್ಕಿಸಿ' if current_lang == 'kn' else 'Contact Us' }}</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>{{ 'ಬಳಕೆದಾರ ಪೋರ್ಟಲ್‌ಗಳು' if current_lang == 'kn' else 'Account Portals' }}</h3>
+          <ul style="line-height: 1.9;">
+            <li><a href="{{ url_for('login') }}">{{ t('sign_in') }}</a></li>
+            <li><a href="{{ url_for('login_citizen') }}">{{ t('citizen_login') }}</a></li>
+            <li><a href="{{ url_for('login_officer') }}">{{ t('officer_login') }}</a></li>
+            <li><a href="{{ url_for('login_admin') }}">{{ t('admin_login') }}</a></li>
+            <li><a href="{{ url_for('register') }}">{{ t('register_as_citizen') }}</a></li>
+            <li><a href="{{ url_for('forgot_password') }}">{{ t('forgot_password') }}</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>{{ 'ವಿಷಯ ಮತ್ತು ನೀತಿಗಳು' if current_lang == 'kn' else 'Policies' }}</h3>
+          <ul style="line-height: 1.9;">
+            {% for slug in policy_slugs %}
+              <li><a href="{{ url_for('policy_page', slug=slug) }}">{{ slug|replace('-', ' ')|title }}</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

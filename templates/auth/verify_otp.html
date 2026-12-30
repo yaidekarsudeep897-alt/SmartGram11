@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Verify OTP - SmartGram{% endblock %}
+
+{% block content %}
+<div style="max-width: 540px; margin: 20px auto; padding: 0 8px;">
+  <div class="card" style="border-top: 4px solid #16a34a;">
+    <div class="card-header" style="background:#f0fdf4;"><div class="card-title">Verify your email</div></div>
+    <div class="card-body">
+      <p style="color:var(--slate-600);">Enter the 6-digit code sent to your registered email. The code expires in 5 minutes.</p>
+      <form method="POST" action="{{ url_for('verify_password_reset_otp') }}" autocomplete="off">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+          <label class="form-label" for="otp">Verification code</label>
+          <input id="otp" name="otp" class="form-control" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" autocomplete="one-time-code" required style="font-size:1.5rem;letter-spacing:.45rem;text-align:center;font-weight:800;">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;min-height:44px;background:linear-gradient(135deg,#15803d,#16a34a);border:0;font-weight:700;">Verify OTP</button>
+      </form>
+      <form method="POST" action="{{ url_for('verify_password_reset_otp') }}" style="margin-top:14px;text-align:center;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="resend">
+        <button id="resend-otp" type="submit" class="btn btn-outline" style="font-weight:700;" {% if resend_wait_seconds|default(0) > 0 %}disabled{% endif %}>Resend OTP</button>
+        <span id="resend-countdown" style="display:block;margin-top:8px;color:var(--slate-600);font-size:.85rem;"></span>
+      </form>
+      <div style="margin-top:18px;text-align:center;"><a href="{{ url_for('login_citizen') }}" style="font-weight:700;">&larr; Back to Login</a></div>
+    </div>
+  </div>
+</div>
+<script>
+  (function () {
+    var seconds = Number({{ resend_wait_seconds|default(0)|int }});
+    var button = document.getElementById('resend-otp');
+    var label = document.getElementById('resend-countdown');
+    function tick() {
+      if (seconds > 0) { button.disabled = true; label.textContent = 'You can resend in ' + seconds + ' seconds.'; seconds -= 1; window.setTimeout(tick, 1000); }
+      else { button.disabled = false; label.textContent = ''; }
+    }
+    tick();
+  })();
+</script>
+{% endblock %}

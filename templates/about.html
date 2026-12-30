@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ 'ನಮ್ಮ ಬಗ್ಗೆ - ಸ್ಮಾರ್ಟ್‌ಗ್ರಾಮ್' if current_lang == 'kn' else 'About SmartGram' }}{% endblock %}
+{% block content %}
+<div style="max-width: 920px; margin: 0 auto;">
+  <div class="card">
+    <div class="card-header" style="background: #fef2f2;">
+      <div class="card-title" style="color: #991b1b;">
+        {{ 'ಸ್ಮಾರ್ಟ್‌ಗ್ರಾಮ್ ಬಗ್ಗೆ' if current_lang == 'kn' else 'About SmartGram' }}
+      </div>
+    </div>
+    <div class="card-body" style="line-height: 1.75; color: var(--slate-700);">
+      {% if current_lang == 'kn' %}
+        <p><strong>ಸ್ಮಾರ್ಟ್‌ಗ್ರಾಮ್</strong> ಗ್ರಾಮದ ಸಮಸ್ಯೆ ನಿರ್ವಹಣೆ, ದೂರು ಪರಿಹಾರ, ಸಾರ್ವಜನಿಕ ಬಜೆಟ್ ಪಾರದರ್ಶಕತೆ ಮತ್ತು ಸರ್ಕಾರಿ ಯೋಜನೆಗಳ ಮಾಹಿತಿಯನ್ನು ಒಂದೇ ವೇದಿಕೆಯಲ್ಲಿ ಒದಗಿಸುವ ಡಿಜಿಟಲ್ ಪೋರ್ಟಲ್ ಆಗಿದೆ.</p>
+        <p>ನಾಗರಿಕರು ಫೋಟೋ ಮತ್ತು ವೀಡಿಯೋ ಸಾಕ್ಷ್ಯಗಳೊಂದಿಗೆ ಗ್ರಾಮದ ಸಮಸ್ಯೆಗಳನ್ನು ವರದಿ ಮಾಡಬಹುದು, ಟ್ರ್ಯಾಕಿಂಗ್ ಐಡಿ ಮೂಲಕ ದೂರಿನ ಸ್ಥಿತಿಯನ್ನು ಪರಿಶೀಲಿಸಬಹುದು ಮತ್ತು ಗ್ರಾಮ ಪಂಚಾಯಿತಿ ಬಜೆಟ್ ವೆಚ್ಚಗಳ ವಿವರಗಳನ್ನು ವೀಕ್ಷಿಸಬಹುದು.</p>
+      {% else %}
+        <p><strong>SmartGram</strong> is a unified Village Problem Management and Development Portal designed to connect citizens, Gram Panchayat officers, District Officers, and administrators for transparent rural service delivery.</p>
+        <p>Citizens can report village issues with photo and video evidence, track grievance progress using a unique Tracking ID, check public budget utilization, and explore government welfare schemes.</p>
+      {% endif %}
+      <div class="grid-3" style="margin-top: 20px;">
+        <div style="padding: 14px; border: 1px solid var(--slate-200); border-radius: 10px; background: var(--slate-50);">
+          <strong>{{ 'ದೂರು ನಿರ್ವಹಣೆ' if current_lang == 'kn' else 'Grievance Redressal' }}</strong>
+          <div style="font-size: 0.84rem; margin-top: 4px;">{{ 'ಫೋಟೋ ಮತ್ತು ವೀಡಿಯೋ ಸಾಕ್ಷ್ಯದೊಂದಿಗೆ ಸುರಕ್ಷಿತ ದೂರು ದಾಖಲೆ.' if current_lang == 'kn' else 'Evidence-backed reporting and role-based resolution tracking.' }}</div>
+        </div>
+        <div style="padding: 14px; border: 1px solid var(--slate-200); border-radius: 10px; background: var(--slate-50);">
+          <strong>{{ 'ಬಜೆಟ್ ಪಾರದರ್ಶಕತೆ' if current_lang == 'kn' else 'Budget Transparency' }}</strong>
+          <div style="font-size: 0.84rem; margin-top: 4px;">{{ 'ಪರಿಶೀಲಿಸಿದ ಬಿಲ್‌ಗಳು ಮತ್ತು ಗ್ರಾಮ ಪಂಚಾಯಿತಿ ವೆಚ್ಚ ವಿವರಗಳು.' if current_lang == 'kn' else 'Verified bills, public expenditure tracking, and audit logs.' }}</div>
+        </div>
+        <div style="padding: 14px; border: 1px solid var(--slate-200); border-radius: 10px; background: var(--slate-50);">
+          <strong>{{ 'ದ್ವಿಭಾಷಾ ಸೇವೆ' if current_lang == 'kn' else 'Bilingual Access' }}</strong>
+          <div style="font-size: 0.84rem; margin-top: 4px;">{{ 'ಇಂಗ್ಲಿಷ್ ಮತ್ತು ಕನ್ನಡ ಎರಡೂ ಭಾಷೆಗಳಲ್ಲಿ ಲಭ್ಯ.' if current_lang == 'kn' else 'Full English and Kannada support across web and emails.' }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

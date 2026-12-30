@@ -1,0 +1,284 @@
+{% extends "base.html" %}
+{% block title %}District Investigation - {{ escalation.tracking_id }}{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px;">
+  <div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+      <span class="badge badge-pending">{{ escalation.escalation_tracking_id }}</span>
+      <span class="badge badge-{{ 'resolved' if escalation.status in ['Closed', 'Resolved'] else ('rejected' if escalation.status == 'Rejected' else 'assigned') }}">{{ escalation.status }}</span>
+      {% if escalation.administrative_action %}
+        <span class="badge badge-rejected">{{ escalation.administrative_action }}</span>
+      {% endif %}
+    </div>
+    <h1 style="font-size:1.7rem;font-weight:800;color:var(--slate-900);">District Complaint Investigation</h1>
+    <p style="color:var(--slate-600);margin:0;">{{ escalation.tracking_id }} · {{ escalation.panchayat_name }}, {{ escalation.district }}</p>
+  </div>
+  <a class="btn btn-secondary btn-sm" href="{{ url_for('district_dashboard') }}">&larr; Back to Dashboard</a>
+</div>
+
+<div class="grid-2" style="align-items:start;gap:20px;">
+  <div>
+    <!-- Original Complaint & Citizen Evidence -->
+    <div class="card" style="margin-bottom:18px;">
+      <div class="card-header"><div class="card-title">Original Complaint &amp; Citizen Evidence</div></div>
+      <div class="card-body">
+        <p style="margin-bottom:6px;"><strong>{{ escalation.title }}</strong></p>
+        <p style="color:var(--slate-700);">{{ escalation.description }}</p>
+        <div style="font-size:0.86rem;color:var(--slate-700);display:grid;gap:4px;margin-bottom:12px;">
+          <div><strong>Category:</strong> {{ escalation.category }} &rsaquo; {{ escalation.subcategory }}</div>
+          <div><strong>Location:</strong> {{ escalation.location_address or 'Not specified' }}</div>
+          <div><strong>Citizen:</strong> {{ escalation.citizen_name }}</div>
+          <div><strong>Responsible GP Officer:</strong> {{ escalation.officer_name or 'Unassigned' }}</div>
+        </div>
+        {% if escalation.photo_url %}
+          <div style="margin-bottom:10px;">
+            <small style="font-weight:700;color:var(--slate-600);display:block;margin-bottom:4px;">Original Citizen Photo</small>
+            <img src="{{ url_for('static', filename='uploads/' + escalation.photo_url) }}" style="max-width:100%;max-height:260px;border-radius:8px;border:1px solid var(--slate-200);" alt="Original citizen evidence">
+          </div>
+        {% endif %}
+        {% for item in complaint_evidence_items %}
+          {% if item.evidence_type == 'video' %}
+            <div style="margin-top:8px;">
+              <small style="font-weight:700;color:var(--slate-600);display:block;margin-bottom:4px;">Original Citizen Video ({{ item.original_filename }})</small>
+              <video controls playsinline preload="metadata" style="width:100%;max-height:260px;border-radius:8px;background:#0f172a;">
+                <source src="{{ url_for('complaint_evidence_file', complaint_id=escalation.complaint_id, evidence_id=item.id) }}" type="{{ item.content_type }}">
+              </video>
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Citizen Escalation Against Officer -->
+    <div class="card" style="margin-bottom:18px;border-left:4px solid #b45309;">
+      <div class="card-header" style="background:#fffbeb;"><div class="card-title" style="color:#92400e;">Escalation Details &amp; Fresh Evidence</div></div>
+      <div class="card-body">
+        <p style="margin-bottom:6px;"><strong>Reason:</strong> {{ escalation.reason_category or escalation.escalation_reason }}</p>
+        <p style="color:var(--slate-700);"><strong>Detailed Explanation:</strong> {{ escalation.detailed_explanation or escalation.escalation_reason }}</p>
+        {% if escalation.investigation_findings %}
+          <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px;margin:10px 0;">
+            <strong style="color:#065f46;">Recorded Investigation Findings:</strong>
+            <p style="margin:4px 0 0;color:var(--slate-800);">{{ escalation.investigation_findings }}</p>
+          </div>
+        {% endif %}
+        <div class="grid-2" style="gap:10px;margin-top:10px;">
+          {% if escalation.evidence_photo_filename %}
+            <div>
+              <small style="font-weight:700;color:var(--slate-600);display:block;margin-bottom:4px;">Fresh Escalation Photo</small>
+              <img src="{{ url_for('accountability_file', complaint_id=escalation.complaint_id, filename=escalation.evidence_photo_filename) }}" style="width:100%;max-height:220px;object-fit:cover;border-radius:8px;border:1px solid var(--slate-200);" alt="Escalation evidence photo">
+            </div>
+          {% endif %}
+          {% if escalation.evidence_video_filename %}
+            <div>
+              <small style="font-weight:700;color:var(--slate-600);display:block;margin-bottom:4px;">Fresh Escalation Video</small>
+              <video controls playsinline preload="metadata" style="width:100%;max-height:220px;border-radius:8px;background:#0f172a;">
+                <source src="{{ url_for('accountability_file', complaint_id=escalation.complaint_id, filename=escalation.evidence_video_filename) }}" type="{{ escalation.evidence_video_content_type or 'video/mp4' }}">
+              </video>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Officer Repair Evidence & Reused Materials -->
+    <div class="card" style="margin-bottom:18px;">
+      <div class="card-header"><div class="card-title">Officer Repair Evidence &amp; Materials Used</div></div>
+      <div class="card-body">
+        {% for item in evidence %}
+          <div style="border-bottom:1px solid var(--slate-200);padding:12px 0;">
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+              <strong>{{ item.officer_name }} · Completed {{ item.completion_date }}</strong>
+              <span class="badge badge-{{ 'resolved' if item.verification_status == 'Approved' else ('rejected' if item.verification_status == 'Rejected' else 'pending') }}">{{ item.verification_status }}</span>
+            </div>
+            <p style="margin-bottom:8px;">{{ item.repair_description }}</p>
+            {% if item.work_details %}<p style="font-size:.85rem;color:var(--slate-600);margin-bottom:8px;"><strong>Work Details:</strong> {{ item.work_details }}</p>{% endif %}
+
+            <div class="grid-2" style="gap:10px;margin-bottom:10px;">
+              {% if item.before_photo_filename %}
+                <div><small style="font-weight:700;display:block;margin-bottom:4px;">Before Photo</small><img src="{{ url_for('accountability_file', complaint_id=escalation.complaint_id, filename=item.before_photo_filename) }}" style="width:100%;max-height:180px;object-fit:cover;border-radius:6px;" alt="Before repair"></div>
+              {% endif %}
+              {% if item.after_photo_filename %}
+                <div><small style="font-weight:700;display:block;margin-bottom:4px;">After Photo</small><img src="{{ url_for('accountability_file', complaint_id=escalation.complaint_id, filename=item.after_photo_filename) }}" style="width:100%;max-height:180px;object-fit:cover;border-radius:6px;" alt="After repair"></div>
+              {% endif %}
+              {% if item.before_video_filename %}
+                <div><small style="font-weight:700;display:block;margin-bottom:4px;">Before Video</small><video controls playsinline preload="metadata" style="width:100%;max-height:180px;border-radius:6px;background:#0f172a;"><source src="{{ url_for('accountability_file', complaint_id=escalation.complaint_id, filename=item.before_video_filename) }}" type="{{ item.before_video_content_type or 'video/mp4' }}"></video></div>
+              {% endif %}
+              {% if item.after_video_filename %}
+                <div><small style="font-weight:700;display:block;margin-bottom:4px;">After Video</small><video controls playsinline preload="metadata" style="width:100%;max-height:180px;border-radius:6px;background:#0f172a;"><source src="{{ url_for('accountability_file', complaint_id=escalation.complaint_id, filename=item.after_video_filename) }}" type="{{ item.after_video_content_type or 'video/mp4' }}"></video></div>
+              {% endif %}
+            </div>
+
+            {% set mats = repair_materials_by_evidence.get(item.id, []) %}
+            {% if mats %}
+              <div class="table-responsive" style="margin-top:8px;">
+                <table class="table" style="font-size:0.82rem;">
+                  <thead><tr><th>Material</th><th>Quantity</th><th>Source</th><th>Est. Cost (₹)</th></tr></thead>
+                  <tbody>
+                    {% for m in mats %}
+                      <tr>
+                        <td>{{ m.material_name }}{% if m.suitability_notes %}<br><small style="color:var(--slate-600);">{{ m.suitability_notes }}</small>{% endif %}</td>
+                        <td>{{ m.quantity }}</td>
+                        <td><span class="badge badge-{{ 'resolved' if m.is_reused else 'assigned' }}">{{ m.source }}</span></td>
+                        <td>₹ {{ "{:,.2f}".format(m.estimated_cost) }}</td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                  <tfoot>
+                    <tr><td colspan="3" style="text-align:right;"><strong>Total Estimated Cost</strong></td><td><strong>₹ {{ "{:,.2f}".format(item.total_estimated_cost or 0) }}</strong></td></tr>
+                  </tfoot>
+                </table>
+              </div>
+            {% endif %}
+          </div>
+        {% else %}
+          <p style="color:var(--slate-600);margin:0;">No repair evidence submitted yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Complaint History & Reopenings -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">Complete Complaint History &amp; Previous Actions</div></div>
+      <div class="card-body">
+        {% for r in reopenings %}
+          <div style="border-left:3px solid #f59e0b;padding:6px 10px;margin-bottom:8px;background:#fffbeb;border-radius:4px;">
+            <strong>Reopened {{ r.incident_date }}:</strong> {{ r.reopening_reason }} — {{ r.explanation }}
+          </div>
+        {% endfor %}
+        {% for h in history %}
+          <div style="font-size:.84rem;border-top:1px solid var(--slate-100);padding:8px 0;">
+            <strong>{{ h.event_type }}</strong> · {{ h.actor_name or 'System' }} {% if h.actor_role %}({{ h.actor_role }}){% endif %}
+            <span style="float:right;color:var(--slate-600);font-size:0.75rem;">{{ h.created_at }}</span>
+            <br><span style="color:var(--slate-700);">{{ h.details or '' }}</span>
+          </div>
+        {% else %}
+          <p style="color:var(--slate-600);margin:0;">No history recorded yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <!-- District Officer Action Panel -->
+    <div class="card" style="margin-bottom:18px;border-top:4px solid var(--primary);">
+      <div class="card-header" style="background:#f0fdf4;"><div class="card-title" style="color:#065f46;">Take District Officer Action</div></div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('district_complaint_action', complaint_id=escalation.complaint_id) }}" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="form-group">
+            <label class="form-label">Reason &amp; Remarks *</label>
+            <textarea class="form-control" name="remarks" rows="4" placeholder="Document your investigation decision, reasons, and instructions..." required></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Supporting Document (Optional — PDF, JPG, PNG, WebP)</label>
+            <input type="file" class="form-control" name="supporting_document" accept=".pdf,image/jpeg,image/png,image/webp">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Investigation Findings (when recording findings)</label>
+            <textarea class="form-control" name="findings" rows="2" placeholder="Optional detailed findings from field verification or inspection"></textarea>
+          </div>
+
+          <div style="background:var(--slate-50);border:1px solid var(--slate-200);border-radius:8px;padding:10px;margin-bottom:12px;">
+            <strong style="font-size:0.84rem;display:block;margin-bottom:6px;">Independent Inspection (when assigning inspection)</strong>
+            <div class="form-group" style="margin-bottom:6px;">
+              <input class="form-control" name="inspector_name" placeholder="Inspector Name">
+            </div>
+            <div class="grid-2" style="gap:6px;">
+              <input class="form-control" name="inspector_contact" placeholder="Contact / Designation">
+              <input type="date" class="form-control" name="inspection_date">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Reassign to Authorized Officer (when reassigning)</label>
+            <select class="form-select" name="officer_id">
+              <option value="">-- Select only when reassigning --</option>
+              {% for officer in officers %}
+                <option value="{{ officer.id }}">{{ officer.name }} ({{ officer.email }})</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Final Decision (when closing case)</label>
+            <select class="form-select" name="decision">
+              <option value="">-- Select final decision --</option>
+              <option value="Resolved">Resolved</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button name="action" value="approve_repair" class="btn btn-primary btn-sm">1. Approve Work</button>
+            <button name="action" value="order_repair" class="btn btn-outline btn-sm">2. Order Rework</button>
+            <button name="action" value="reassign" class="btn btn-outline btn-sm">3. Reassign Officer</button>
+            <button name="action" value="issue_warning" class="btn btn-outline btn-sm" style="border-color:#b45309;color:#b45309;">4. Official Warning</button>
+            <button name="action" value="initiate_disciplinary" class="btn btn-outline btn-sm" style="border-color:#dc2626;color:#dc2626;">5. Disciplinary Action</button>
+            <button name="action" value="reject_escalation" class="btn btn-outline btn-sm">6. Reject Escalation</button>
+            <button name="action" value="request_explanation" class="btn btn-outline btn-sm">Request Explanation</button>
+            <button name="action" value="assign_inspection" class="btn btn-outline btn-sm">Assign Inspection</button>
+            <button name="action" value="record_findings" class="btn btn-outline btn-sm">Record Findings</button>
+            <button name="action" value="close" class="btn btn-secondary btn-sm">7. Close Case</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Independent Inspections -->
+    <div class="card" style="margin-bottom:18px;">
+      <div class="card-header"><div class="card-title">Independent Inspections</div></div>
+      <div class="card-body">
+        {% for insp in inspections %}
+          <div style="border-bottom:1px solid var(--slate-100);padding:8px 0;font-size:0.86rem;">
+            <strong>{{ insp.inspector_name }}</strong>
+            {% if insp.inspector_contact %}· {{ insp.inspector_contact }}{% endif %}
+            <span class="badge badge-assigned" style="float:right;">{{ insp.status }}</span>
+            {% if insp.inspection_date %}<br><small>Scheduled: {{ insp.inspection_date }}</small>{% endif %}
+            {% if insp.scope_notes %}<p style="margin:4px 0 0;color:var(--slate-700);">{{ insp.scope_notes }}</p>{% endif %}
+          </div>
+        {% else %}
+          <p style="color:var(--slate-600);margin:0;">No independent inspection assigned yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Officer Explanations -->
+    <div class="card" style="margin-bottom:18px;">
+      <div class="card-header"><div class="card-title">Officer Explanations</div></div>
+      <div class="card-body">
+        {% for x in explanations %}
+          <div style="border-bottom:1px solid var(--slate-100);padding:8px 0;font-size:0.86rem;">
+            <strong>{{ x.officer_name }}</strong> · <small style="color:var(--slate-600);">{{ x.created_at }}</small>
+            <p style="margin:4px 0 0;">{{ x.explanation }}</p>
+          </div>
+        {% else %}
+          <p style="color:var(--slate-600);margin:0;">No explanation submitted yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Immutable District Officer Action Audit Log -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">Immutable District Action Audit Log</div></div>
+      <div class="card-body">
+        {% for a in audit_log %}
+          <div style="border-bottom:1px solid var(--slate-100);padding:8px 0;font-size:0.84rem;">
+            <strong>{{ a.action_type }}</strong>
+            {% if a.decision %}<span class="badge badge-assigned" style="margin-left:4px;">{{ a.decision }}</span>{% endif %}
+            <br><small style="color:var(--slate-600);">By {{ a.district_officer_name }} (ID #{{ a.district_officer_id }}) · {{ a.created_at }}</small>
+            {% if a.remarks %}<p style="margin:4px 0 0;color:var(--slate-700);">{{ a.remarks }}</p>{% endif %}
+            {% if a.supporting_document_filename %}
+              <a href="{{ url_for('accountability_file', complaint_id=escalation.complaint_id, filename=a.supporting_document_filename) }}" target="_blank" rel="noopener" style="font-size:0.8rem;">View Supporting Document ↗</a>
+            {% endif %}
+          </div>
+        {% else %}
+          <p style="color:var(--slate-600);margin:0;">No District Officer actions recorded yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

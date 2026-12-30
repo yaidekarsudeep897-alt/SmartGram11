@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block title %}Citizen Dashboard - SmartGram{% endblock %}
+
+{% block content %}
+<!-- Welcome & Panchayat Context Header -->
+<div style="background: #ffffff; border: 1px solid var(--slate-200); border-radius: var(--radius-md); padding: 24px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+  <div>
+    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+      <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--slate-900);">Namaste, {{ current_user.name }}!</h1>
+      <span class="role-pill role-citizen">Citizen</span>
+    </div>
+    <p style="color: var(--slate-600); font-size: 0.9rem;">
+      Gram Panchayat: <strong>{{ current_user.panchayat_name or 'Not Assigned' }}</strong> 
+      {% if current_user.panchayat_district %}({{ current_user.panchayat_district }}){% endif %} • Mobile: {{ current_user.phone or 'Not Provided' }}
+    </p>
+  </div>
+
+  <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+    <a href="{{ url_for('submit_complaint') }}" class="btn btn-primary" style="font-weight: 700;">
+      + File New Grievance
+    </a>
+    <a href="{{ url_for('citizen_report_officer') }}" class="btn btn-outline" style="font-weight: 700; border-color: #b45309; color: #b45309;">
+      Report Officer / Problem Not Resolved
+    </a>
+    <a href="{{ url_for('public_schemes') }}" class="btn btn-outline">
+      🎯 Scheme Finder
+    </a>
+  </div>
+</div>
+
+<!-- Citizen village-development services -->
+{% include "includes/notification_center.html" %}
+<section aria-label="Citizen services" class="grid-3" style="margin-bottom:24px;">
+  {% for label, target in feature_cards %}
+    <a href="{{ target }}" class="card" style="display:block; padding:18px; color:inherit; text-decoration:none; transition:transform .18s ease, box-shadow .18s ease;">
+      <span style="display:block; color:var(--primary); font-size:.72rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; margin-bottom:8px;">Village Development</span>
+      <strong style="font-size:1rem; color:var(--slate-900);">{{ label }}</strong>
+      <span aria-hidden="true" style="float:right; color:var(--primary); font-size:1.1rem;">&rarr;</span>
+    </a>
+  {% endfor %}
+</section>
+
+<!-- Officer-managed budget records -->
+<div class="card" style="margin-bottom:24px;">
+  <div class="card-header">
+    <div class="card-title">💰 Published Budget Transparency</div>
+    <a href="{{ url_for('public_budget') }}" class="btn btn-sm btn-outline">Open Budget Portal &rarr;</a>
+  </div>
+  <div class="card-body">
+    {% if published_budget_records %}
+      <div style="max-width:720px;margin-bottom:20px;">
+        <canvas id="citizenBudgetChart" height="190"></canvas>
+      </div>
+      <div class="grid-2">
+        {% for record in published_budget_records %}
+          {% set spent_percent = ((record.expenditure_amount / record.allocated_amount * 100)|int) if record.allocated_amount > 0 else 0 %}
+          <article style="border:1px solid var(--slate-200);border-radius:var(--radius-md);padding:16px;">
+            <span class="badge badge-assigned">{{ record.category }}</span>
+            <h3 style="font-size:1.05rem;margin:8px 0;">{{ record.project_name }}</h3>
+            <p style="font-size:.84rem;color:var(--slate-600);margin-bottom:10px;">{{ record.description }}</p>
+            <div style="display:grid;gap:5px;font-size:.82rem;">
+              <div><strong>Financial Year:</strong> {{ record.financial_year }}</div>
+              <div><strong>Allocated:</strong> ₹ {{ "{:,.2f}".format(record.allocated_amount) }}</div>
+              <div><strong>Spent:</strong> ₹ {{ "{:,.2f}".format(record.expenditure_amount) }}</div>
+              <div><strong>Remaining:</strong> ₹ {{ "{:,.2f}".format(record.remaining_balance) }}</div>
+            </div>
+            <div class="progress-bar-container" style="margin-top:10px;">
+              <div class="progress-bar" style="width:{{ [spent_percent,100]|min }}%;"></div>
+            </div>
+            <div style="font-size:.76rem;color:var(--slate-600);margin-top:4px;">{{ spent_percent }}% expenditure</div>
+            {% if budget_documents.get(record.id) %}
+              <div style="margin-top:10px;">
+                <strong style="font-size:.78rem;">Supporting Documents:</strong>
+                {% for document in budget_documents.get(record.id) %}
+                  <a href="{{ url_for('static', filename='uploads/' + document.stored_filename) }}"
+                     target="_blank" rel="noopener noreferrer"
+                     style="display:block;font-size:.78rem;margin-top:4px;">{{ document.original_filename }} ↗</a>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="color:var(--slate-600);">No published budget records are available for your Gram Panchayat.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Officer-managed government schemes -->
+<div class="card" style="margin-bottom:24px;">
+  <div class="card-header">
+    <div class="card-title">🎯 Published Government Schemes</div>
+    <a href="{{ url_for('public_schemes') }}" class="btn btn-sm btn-outline">Scheme Finder &rarr;</a>
+  </div>
+  <div class="card-body">
+    {% if published_schemes %}
+      <div class="grid-2">
+        {% for scheme in published_schemes %}
+          <article style="border:1px solid var(--slate-200);border-radius:var(--radius-md);padding:16px;">
+            {% if scheme.poster_url %}
+              <img src="{{ scheme.poster_url }}" alt="{{ scheme.scheme_name }}" style="width:100%;max-height:180px;object-fit:cover;border-radius:var(--radius-sm);margin-bottom:10px;">
+            {% endif %}
+            <span class="badge badge-assigned">{{ scheme.category }}</span>
+            <h3 style="font-size:1.05rem;margin:8px 0;">{{ scheme.scheme_name }}</h3>
+            <div style="font-size:.78rem;color:var(--slate-600);margin-bottom:8px;">{{ scheme.ministry }}</div>
+            <p style="font-size:.84rem;color:var(--slate-700);margin-bottom:8px;">{{ scheme.description }}</p>
+            <div style="font-size:.82rem;margin-bottom:6px;"><strong>Eligibility:</strong> {{ scheme.eligibility_criteria_text or 'Contact the Gram Panchayat office.' }}</div>
+            <div style="font-size:.82rem;margin-bottom:6px;"><strong>Benefits:</strong> {{ scheme.benefits }}</div>
+            <div style="font-size:.82rem;margin-bottom:6px;"><strong>Documents:</strong> {{ scheme.documents_required }}</div>
+            <div style="font-size:.82rem;margin-bottom:10px;"><strong>How to apply:</strong> {{ scheme.apply_url_or_guidance }}</div>
+            {% if scheme.document_url %}
+              <a href="{{ scheme.document_url }}" target="_blank" rel="noopener noreferrer" style="display:block;font-size:.82rem;margin-bottom:10px;">View Scheme Document ↗</a>
+            {% endif %}
+            <a href="{{ scheme.official_url }}" target="_blank" rel="noopener noreferrer" class="scheme-apply-button">
+              {{ scheme.official_url_label or 'Apply Now' }} <span aria-hidden="true">↗</span>
+            </a>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="color:var(--slate-600);">No published government schemes are available for your Gram Panchayat.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Citizen KPI Stats -->
+<div class="grid-4" style="margin-bottom: 28px;">
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #e0e7ff; color: #3730a3;">📋</div>
+    <div>
+      <div class="stat-val">{{ total }}</div>
+      <div class="stat-label">Complaints Filed</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #fef3c7; color: #92400e;">⏳</div>
+    <div>
+      <div class="stat-val">{{ pending }}</div>
+      <div class="stat-label">Under Review / Pending</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #dbeafe; color: #1e40af;">🔧</div>
+    <div>
+      <div class="stat-val">{{ in_progress }}</div>
+      <div class="stat-label">Work in Progress</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #dcfce7; color: #166534;">✅</div>
+    <div>
+      <div class="stat-val">{{ resolved }}</div>
+      <div class="stat-label">Successfully Resolved</div>
+    </div>
+  </div>
+</div>
+
+<!-- Main Grievances Table Card -->
+<div class="card" id="my-complaints">
+  <div class="card-header">
+    <div class="card-title">📝 My Registered Grievances & Progress</div>
+    <a href="{{ url_for('submit_complaint') }}" class="btn btn-sm btn-outline">+ Report Issue</a>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Tracking ID</th>
+            <th>Category & Subcategory</th>
+            <th>Title & Landmark</th>
+            <th>Urgency</th>
+            <th>Status</th>
+            <th>Date Filed</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in my_complaints %}
+            <tr>
+              <td>
+                <a href="{{ url_for('view_complaint', complaint_id=c.id) }}" style="font-weight: 700; color: var(--primary);">
+                  {{ c.tracking_id }}
+                </a>
+                {% if c.voice_recorded == 1 %}
+                  <span title="Voice registered" style="font-size: 0.8rem; margin-left: 2px;">🎙️</span>
+                {% endif %}
+              </td>
+              <td>
+                <div style="font-weight: 600; font-size: 0.85rem;">{{ c.category }}</div>
+                <div style="font-size: 0.75rem; color: #64748b;">{{ c.subcategory }}</div>
+              </td>
+              <td>
+                <div style="font-weight: 600;">{{ c.title }}</div>
+                {% if c.location_address %}
+                  <div style="font-size: 0.78rem; color: #64748b;">📍 {{ c.location_address }}</div>
+                {% endif %}
+              </td>
+              <td>
+                <span class="badge badge-{{ c.urgency.lower() }}">{{ c.urgency }}</span>
+              </td>
+              <td>
+                {% set display_status = c.workflow_status or c.status %}
+                {% if display_status == 'Resolved' %}
+                  <span class="badge badge-resolved">Resolved</span>
+                {% elif display_status in ['Awaiting Citizen Verification', 'Reopened', 'Escalated', 'Under Investigation', 'Reassigned'] %}
+                  <span class="badge badge-pending">{{ display_status }}</span>
+                {% elif c.status == 'DUPLICATE' %}
+                  <span class="badge badge-duplicate">Duplicate</span>
+                {% elif c.status == 'Rejected' %}
+                  <span class="badge badge-rejected">Rejected</span>
+                {% elif c.status == 'In Progress' %}
+                  <span class="badge badge-progress">In Progress</span>
+                {% elif c.status == 'Assigned' %}
+                  <span class="badge badge-assigned">Assigned</span>
+                {% else %}
+                  <span class="badge badge-pending">Pending</span>
+                {% endif %}
+              </td>
+              <td style="font-size: 0.8rem; color: #64748b;">
+                {{ c.created_at[:10] }}
+              </td>
+              <td>
+                <a href="{{ url_for('view_complaint', complaint_id=c.id) }}" class="btn btn-sm btn-outline">
+                  Track Timeline &rarr;
+                </a>
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="7" style="text-align: center; color: #64748b; padding: 32px;">
+                You haven't filed any grievances yet. Report a village problem to begin tracking its resolution:
+                <div style="margin-top: 12px;">
+                  <a href="{{ url_for('submit_complaint') }}" class="btn btn-primary btn-sm">+ Submit Your First Complaint</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+{% if published_budget_records %}
+<script>
+  const citizenBudgetCanvas = document.getElementById("citizenBudgetChart");
+  if (citizenBudgetCanvas && window.Chart) {
+    new Chart(citizenBudgetCanvas, {
+      type: "bar",
+      data: {
+        labels: {{ published_budget_records | map(attribute='project_name') | list | tojson }},
+        datasets: [
+          {
+            label: "Allocated",
+            data: {{ published_budget_records | map(attribute='allocated_amount') | list | tojson }},
+            backgroundColor: "#1e40af"
+          },
+          {
+            label: "Spent",
+            data: {{ published_budget_records | map(attribute='expenditure_amount') | list | tojson }},
+            backgroundColor: "#10b981"
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom" } },
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+  }
+</script>
+{% endif %}
+{% endblock %}

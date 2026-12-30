@@ -1,0 +1,403 @@
+{% extends "base.html" %}
+
+{% block title %}Report Village Grievance - SmartGram{% endblock %}
+
+{% block extra_head %}
+<!-- Include Voice and Map scripts -->
+<script src="{{ url_for('static', filename='js/voice.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 960px; margin: 0 auto;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div>
+      <h1 style="font-size: 1.8rem; font-weight: 800; color: var(--slate-900);">📢 Register a Village Grievance</h1>
+      <p style="color: var(--slate-600); font-size: 0.9rem;">
+        Speak or write your issue. Our AI assistant will automatically classify urgency and route it to your Panchayat officer.
+      </p>
+    </div>
+    {% if current_user and current_user.role == 'citizen' %}
+      <a href="{{ url_for('citizen_dashboard') }}" class="btn btn-secondary btn-sm">&larr; Back to Dashboard</a>
+    {% else %}
+      <a href="{{ url_for('index') }}" class="btn btn-secondary btn-sm">&larr; Back to Home</a>
+    {% endif %}
+  </div>
+
+  <div class="grid-3" style="align-items: flex-start;">
+    <!-- Main Form (2 cols) -->
+    <div style="grid-column: span 2;">
+      <div class="card">
+        <div class="card-header" style="background: var(--slate-50); display: flex; justify-content: space-between; align-items: center;">
+          <div class="card-title">Complaint Details</div>
+          
+          <!-- Voice Record Trigger -->
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <select id="voiceLang" class="form-select" style="padding: 4px 8px; font-size: 0.78rem; width: auto;">
+              <option value="en-IN">English (India)</option>
+              <option value="kn-IN">ಕನ್ನಡ (Kannada)</option>
+            </select>
+            <button type="button" id="voiceRecordBtn" onclick="toggleVoiceRecording()" class="voice-record-btn">
+              <span id="voiceIcon">🎙️</span>
+              <span id="voiceBtnText">Speak Complaint</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div id="voiceStatus" style="font-size: 0.85rem; margin-bottom: 14px;"></div>
+
+          <form id="complaintSubmissionForm" method="POST" action="{{ url_for('submit_complaint') }}" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="voice_recorded" id="voice_recorded" value="false">
+
+            <!-- Gram Panchayat Selection -->
+            <div data-location-picker data-allow-all="false">
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="complaint_district">District *</label>
+                  <select id="complaint_district" class="form-select location-district" required>
+                    <option value="">Loading districts...</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="complaint_taluk">Taluk *</label>
+                  <select id="complaint_taluk" class="form-select location-taluk" required disabled>
+                    <option value="">-- Select district first --</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="panchayat_id">Relevant Gram Panchayat *</label>
+                <select name="panchayat_id" id="panchayat_id" class="form-select location-gram-panchayat"
+                        data-selected-panchayat="{{ current_user.panchayat_id if current_user and current_user.role == 'citizen' else '' }}" required disabled>
+                  <option value="">-- Select taluk first --</option>
+                </select>
+              </div>
+            </div>
+
+            {% if not current_user %}
+            <div class="grid-3" style="gap: 10px;">
+              <div class="form-group">
+                <label class="form-label" for="submitter_name">Your Name (Optional)</label>
+                <input type="text" name="submitter_name" id="submitter_name" class="form-control" placeholder="Full name">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="submitter_phone">Mobile Number (Optional)</label>
+                <input type="tel" name="submitter_phone" id="submitter_phone" class="form-control" placeholder="10-digit mobile">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="submitter_email">Email (Optional)</label>
+                <input type="email" name="submitter_email" id="submitter_email" class="form-control" placeholder="name@example.com">
+              </div>
+            </div>
+            {% endif %}
+
+            <!-- Category & Subcategory -->
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label" for="category">Service Category *</label>
+                <select name="category" id="category" class="form-select" onchange="updateSubcategories()" required>
+                  <option value="Village Problems">🏡 {{ 'ಗ್ರಾಮದ ಸಮಸ್ಯೆಗಳು' if current_lang == 'kn' else 'Village Problems' }}</option>
+                  <option value="Health Problems">🏥 {{ 'ಆರೋಗ್ಯ ಸಮಸ್ಯೆಗಳು' if current_lang == 'kn' else 'Health Problems' }}</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="subcategory">Subcategory *</label>
+                <select name="subcategory" id="subcategory" class="form-select" required>
+                  <!-- Populated by JS -->
+                </select>
+              </div>
+            </div>
+
+            <!-- Title -->
+            <div class="form-group">
+              <label class="form-label" for="title">Grievance Title / Short Subject *</label>
+              <input type="text" name="title" id="title" class="form-control" placeholder="e.g. Broken culvert blocking tractor road near canal" onblur="triggerAIClassificationPreview()" required>
+            </div>
+
+            <!-- Description -->
+            <div class="form-group">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <label class="form-label" for="description" style="margin-bottom: 0;">Detailed Description *</label>
+                <button type="button" onclick="triggerAIClassificationPreview()" class="btn btn-sm btn-outline" style="padding: 2px 8px; font-size: 0.75rem;">
+                  ⚡ Run AI Analysis
+                </button>
+              </div>
+              <textarea name="description" id="description" rows="4" class="form-control" placeholder="Provide complete details: when the issue started, who is affected, landmark, etc. You can also use the red 'Speak Complaint' button to dictate." onblur="triggerAIClassificationPreview()" required></textarea>
+            </div>
+
+            <!-- Location on Map Picker -->
+            <div class="form-group">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <label class="form-label" style="margin-bottom: 0;">Location on Village Map (Click map to drop pin)</label>
+                <button type="button" id="useGpsBtn" class="btn btn-sm btn-outline" style="padding: 3px 8px; font-size: 0.78rem;">
+                  📍 Use Current GPS Location
+                </button>
+              </div>
+              <div id="complaintMapPicker" style="height: 240px; border-radius: var(--radius-sm); border: 1px solid var(--slate-300); margin-bottom: 8px;"></div>
+              
+              <div class="grid-3" style="gap: 10px;">
+                <div style="grid-column: span 1;">
+                  <input type="text" name="latitude" id="latitude" class="form-control" placeholder="Latitude" readonly>
+                </div>
+                <div style="grid-column: span 1;">
+                  <input type="text" name="longitude" id="longitude" class="form-control" placeholder="Longitude" readonly>
+                </div>
+                <div style="grid-column: span 1;">
+                  <input type="text" name="location_address" id="location_address" class="form-control" placeholder="Landmark / Ward">
+                </div>
+              </div>
+            </div>
+
+            <!-- Mandatory Photo Upload -->
+            <div class="form-group">
+              <label class="form-label" for="photo">Upload Photo Evidence (Required) *</label>
+              <input type="file" name="photo" id="photo" class="form-control" accept=".jpg,.jpeg,.png,.webp,.pdf" required>
+              <small style="color: var(--slate-600); font-size: 0.78rem; display: block; margin-top: 4px;">
+                Supports JPG, JPEG, PNG, WebP or PDF (Max 10 MB). Photos are analyzed by Gemini Vision.
+              </small>
+              <p id="photo-error" style="display: none; margin: 6px 0 0; color: #b91c1c; font-size: 0.82rem; font-weight: 600;"></p>
+            </div>
+
+            <!-- Mandatory Video Upload -->
+            <div class="form-group">
+              <label class="form-label" for="video">Upload Video Evidence (Required) *</label>
+              <input type="file" name="video" id="video" class="form-control" accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm" required>
+              <small style="color: var(--slate-600); font-size: 0.78rem; display: block; margin-top: 4px;">
+                Supports MP4, MOV or WebM (Max {{ video_max_mb|default(20) }} MB).
+              </small>
+              <div id="video-filename" style="display: none; margin-top: 6px; font-size: 0.82rem; font-weight: 600; color: var(--slate-700);"></div>
+              <video id="video-preview" controls playsinline style="display: none; width: 100%; max-height: 260px; margin-top: 10px; border-radius: var(--radius-sm); border: 1px solid var(--slate-300); background: #0f172a;"></video>
+              <p id="video-error" style="display: none; margin: 6px 0 0; color: #b91c1c; font-size: 0.82rem; font-weight: 600;"></p>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; font-weight: 700; margin-top: 10px;">
+              Submit Grievance to Panchayat &rarr;
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Assistant & Guidelines Sidebar (1 col) -->
+    <div style="grid-column: span 1;">
+      <!-- AI Preview Card -->
+      <div id="aiClassificationPreview" class="card" style="display: none; border-left: 4px solid #10b981; background: #fafbfc;">
+        <div class="card-header" style="background: #ecfdf5;">
+          <div class="card-title" style="font-size: 0.95rem; color: #065f46;">🤖 AI Assistant Analysis</div>
+        </div>
+        <div class="card-body" style="font-size: 0.85rem;">
+          <div style="margin-bottom: 8px;">
+            <strong style="color: var(--slate-700);">Identified Category:</strong>
+            <div id="aiCategoryText" style="color: #1e3a8a; font-weight: 700;">-</div>
+          </div>
+          <div style="margin-bottom: 8px;">
+            <strong style="color: var(--slate-700);">Assessed Urgency:</strong>
+            <div><span id="aiUrgencyText" class="badge badge-medium">-</span></div>
+          </div>
+          <div style="margin-bottom: 8px;">
+            <strong style="color: var(--slate-700);">AI Summary:</strong>
+            <p id="aiSummaryText" style="color: var(--slate-600); font-style: italic; line-height: 1.4; margin-top: 2px;">-</p>
+          </div>
+          <div style="font-size: 0.75rem; color: #64748b; border-top: 1px dashed var(--slate-200); padding-top: 8px; margin-top: 8px;">
+            ✓ Prioritization score auto-calculated. Officer will review before field dispatch.
+          </div>
+        </div>
+      </div>
+
+      <!-- Guidelines Card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title" style="font-size: 0.95rem;">📋 Submission Guidelines</div>
+        </div>
+        <div class="card-body" style="font-size: 0.82rem; color: var(--slate-700); line-height: 1.6;">
+          <ul style="padding-left: 16px; display: flex; flex-direction: column; gap: 8px;">
+            <li><strong>Accuracy:</strong> Be specific about location and landmarks so field teams can locate it quickly.</li>
+            <li><strong>Voice Input:</strong> Click the red microphone button to speak in English or Kannada. Your speech converts into text automatically.</li>
+            <li><strong>Photos:</strong> Uploading clear photos helps Panchayat officers assess priority and sanction repairs faster.</li>
+            <li><strong>Tracking:</strong> You will receive a unique tracking ID to follow status updates in real-time.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const subcategoriesMap = {
+  "Village Problems": [
+    "Roads", "Drinking Water", "Electricity", "Drainage", "Sanitation",
+    "Streetlights", "Water Supply", "Waste Management", "Canal / Culvert",
+    "Public Toilet", "Other Village Problems"
+  ],
+  "Health Problems": [
+    "PHC / Dispensary Services", "Medicine & Supplies",
+    "Doctor / Staff Availability",
+    "Sanitation & Vector Control", "Other Health Problems"
+  ]
+};
+const kannadaSubcategories = {
+  "Roads": "ರಸ್ತೆಗಳು",
+  "Drinking Water": "ಕುಡಿಯುವ ನೀರು",
+  "Electricity": "ವಿದ್ಯುತ್",
+  "Drainage": "ಚರಂಡಿ",
+  "Sanitation": "ನೈರ್ಮಲ್ಯ",
+  "Streetlights": "ಬೀದಿ ದೀಪಗಳು",
+  "Water Supply": "ನೀರಿನ ಪೂರೈಕೆ",
+  "Waste Management": "ತ್ಯಾಜ್ಯ ನಿರ್ವಹಣೆ",
+  "Canal / Culvert": "ಕಾಲುವೆ / ಸೇತುವೆ",
+  "Public Toilet": "ಸಾರ್ವಜನಿಕ ಶೌಚಾಲಯ",
+  "Other Village Problems": "ಇತರ ಗ್ರಾಮ ಸಮಸ್ಯೆಗಳು",
+  "PHC / Dispensary Services": "ಪ್ರಾಥಮಿಕ ಆರೋಗ್ಯ ಕೇಂದ್ರ / ಔಷಧಾಲಯ ಸೇವೆಗಳು",
+  "Medicine & Supplies": "ಔಷಧಿಗಳು ಮತ್ತು ಸರಬರಾಜು",
+  "Doctor / Staff Availability": "ವೈದ್ಯರು / ಸಿಬ್ಬಂದಿ ಲಭ್ಯತೆ",
+  "Sanitation & Vector Control": "ನೈರ್ಮಲ್ಯ ಮತ್ತು ಸೊಳ್ಳೆ ನಿಯಂತ್ರಣ",
+  "Other Health Problems": "ಇತರ ಆರೋಗ್ಯ ಸಮಸ್ಯೆಗಳು"
+};
+
+function updateSubcategories() {
+  const cat = document.getElementById("category").value;
+  const subcatSelect = document.getElementById("subcategory");
+  subcatSelect.innerHTML = "";
+
+  const list = subcategoriesMap[cat] || subcategoriesMap["Village Problems"];
+  const useKannada = document.documentElement.lang === "kn";
+  list.forEach(item => {
+    const opt = document.createElement("option");
+    opt.value = item;
+    opt.textContent = useKannada ? (kannadaSubcategories[item] || item) : item;
+    subcatSelect.appendChild(opt);
+  });
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+  // Check URL param for pre-selected category
+  const urlParams = new URLSearchParams(window.location.search);
+  const paramCat = urlParams.get('category');
+  if (paramCat) {
+    document.getElementById("category").value = paramCat;
+  }
+  updateSubcategories();
+
+  // Initialize Location Map Picker
+  initComplaintLocationPicker("complaintMapPicker", "latitude", "longitude", "location_address", 25.2818, 82.9739);
+
+  // Mandatory Photo & Video Evidence Validation + Video Preview
+  const photoInput = document.getElementById("photo");
+  const videoInput = document.getElementById("video");
+  const photoError = document.getElementById("photo-error");
+  const videoError = document.getElementById("video-error");
+  const videoFilename = document.getElementById("video-filename");
+  const videoPreview = document.getElementById("video-preview");
+  const form = photoInput ? photoInput.closest("form") : null;
+
+  const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+  const MAX_VIDEO_MB = {{ video_max_mb|default(20) }};
+  const MAX_VIDEO_BYTES = MAX_VIDEO_MB * 1024 * 1024;
+  const PHOTO_EXTS = ["jpg", "jpeg", "png", "webp", "pdf"];
+  const VIDEO_EXTS = ["mp4", "mov", "webm"];
+  let currentVideoObjectUrl = null;
+
+  function showError(el, message) {
+    if (!el) return;
+    el.textContent = message;
+    el.style.display = message ? "block" : "none";
+  }
+
+  function validatePhotoField() {
+    if (!photoInput || !photoInput.files || !photoInput.files.length) {
+      showError(photoError, "Photo evidence is required. Please select a JPG, JPEG, PNG, WebP, or PDF file.");
+      return false;
+    }
+    const file = photoInput.files[0];
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
+    if (!PHOTO_EXTS.includes(ext)) {
+      showError(photoError, "Invalid photo format. Allowed formats: JPG, JPEG, PNG, WebP, or PDF.");
+      return false;
+    }
+    if (file.size <= 0 || file.size > MAX_PHOTO_BYTES) {
+      showError(photoError, "Photo evidence must be 10 MB or smaller.");
+      return false;
+    }
+    showError(photoError, "");
+    return true;
+  }
+
+  function resetVideoPreview() {
+    if (currentVideoObjectUrl) {
+      URL.revokeObjectURL(currentVideoObjectUrl);
+      currentVideoObjectUrl = null;
+    }
+    if (videoPreview) {
+      videoPreview.removeAttribute("src");
+      videoPreview.load();
+      videoPreview.style.display = "none";
+    }
+    if (videoFilename) {
+      videoFilename.textContent = "";
+      videoFilename.style.display = "none";
+    }
+  }
+
+  function validateVideoField() {
+    if (!videoInput || !videoInput.files || !videoInput.files.length) {
+      resetVideoPreview();
+      showError(videoError, "Video evidence is required. Please select an MP4, MOV, or WebM video.");
+      return false;
+    }
+    const file = videoInput.files[0];
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
+    if (!VIDEO_EXTS.includes(ext)) {
+      resetVideoPreview();
+      showError(videoError, "Invalid video format. Allowed formats: MP4, MOV, or WebM.");
+      return false;
+    }
+    if (file.size <= 0 || file.size > MAX_VIDEO_BYTES) {
+      resetVideoPreview();
+      showError(videoError, "Video evidence must be " + MAX_VIDEO_MB + " MB or smaller.");
+      return false;
+    }
+    showError(videoError, "");
+    if (videoFilename) {
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+      videoFilename.textContent = "Selected video: " + file.name + " (" + sizeMb + " MB)";
+      videoFilename.style.display = "block";
+    }
+    if (videoPreview) {
+      if (currentVideoObjectUrl) {
+        URL.revokeObjectURL(currentVideoObjectUrl);
+      }
+      currentVideoObjectUrl = URL.createObjectURL(file);
+      videoPreview.src = currentVideoObjectUrl;
+      videoPreview.style.display = "block";
+    }
+    return true;
+  }
+
+  if (photoInput) {
+    photoInput.addEventListener("change", validatePhotoField);
+  }
+  if (videoInput) {
+    videoInput.addEventListener("change", validateVideoField);
+  }
+  if (form) {
+    form.addEventListener("submit", function(event) {
+      const photoOk = validatePhotoField();
+      const videoOk = validateVideoField();
+      if (!photoOk || !videoOk) {
+        event.preventDefault();
+        if (!photoOk && photoInput) {
+          photoInput.focus();
+        } else if (!videoOk && videoInput) {
+          videoInput.focus();
+        }
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

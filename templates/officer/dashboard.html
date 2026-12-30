@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+
+{% block title %}Officer Dashboard - SmartGram{% endblock %}
+
+{% block content %}
+<!-- Officer Header & Panchayat Scope -->
+<div style="background: #ffffff; border: 1px solid var(--slate-200); border-radius: var(--radius-md); padding: 24px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+  <div>
+    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+      <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--slate-900);">Officer Console: {{ current_user.name }}</h1>
+      <span class="role-pill role-officer">GP Officer</span>
+    </div>
+    <p style="color: var(--slate-600); font-size: 0.9rem;">
+      Assigned Jurisdiction: <strong>{{ panchayat.name }}</strong> (Code: {{ panchayat.code }}, District: {{ panchayat.district }}, {{ panchayat.state }}) • Population: {{ "{:,}".format(panchayat.population) }}
+    </p>
+  </div>
+
+  <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+    <a href="{{ url_for('officer_complaints') }}" class="btn btn-primary" style="font-weight: 700;">
+      📋 Manage Grievances
+    </a>
+    <a href="{{ url_for('officer_duplicate_reports') }}" class="btn btn-outline">
+      ♻️ Duplicate Reports ({{ pending_duplicate_reviews }})
+    </a>
+    <a href="{{ url_for('officer_map') }}" class="btn btn-outline">
+      🗺️ Field Visit Map
+    </a>
+    <a href="{{ url_for('officer_ai_suggestions') }}" class="btn btn-outline" style="border-color: #f59e0b; color: #b45309;">
+      🤖 AI Dev Suggestions ({{ ai_suggestions_count }})
+    </a>
+  </div>
+</div>
+
+<!-- Officer KPIs -->
+{% include "includes/notification_center.html" %}
+<div class="grid-4" style="margin-bottom: 28px;">
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #e0e7ff; color: #3730a3;">📋</div>
+    <div>
+      <div class="stat-val">{{ total_active_complaints }}</div>
+      <div class="stat-label">Total Active Complaints</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #fef3c7; color: #92400e;">⚠️</div>
+    <div>
+      <div class="stat-val">{{ pending_complaints }}</div>
+      <div class="stat-label">Pending Review</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #dbeafe; color: #1e40af;">🔧</div>
+    <div>
+      <div class="stat-val">{{ in_progress }}</div>
+      <div class="stat-label">Work In Progress</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #dcfce7; color: #166534;">✅</div>
+    <div>
+      <div class="stat-val">{{ resolved_complaints }}</div>
+      <div class="stat-label">Resolved Grievances</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #fce7f3; color: #9d174d;">♻️</div>
+    <div>
+      <div class="stat-val">{{ duplicate_complaints }}</div>
+      <div class="stat-label">Duplicate Complaints</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #ffedd5; color: #9a3412;">🕒</div>
+    <div>
+      <div class="stat-val">{{ pending_duplicate_reviews }}</div>
+      <div class="stat-label">Pending Duplicate Reviews</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #fee2e2; color: #b91c1c;">🚨</div>
+    <div>
+      <div class="stat-val">{{ urgency_counts.get('Critical', 0) + urgency_counts.get('High', 0) }}</div>
+      <div class="stat-label">High / Critical Urgency</div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Navigation Bar for Officer Modules -->
+<div style="display: flex; gap: 10px; margin-bottom: 24px; overflow-x: auto; padding-bottom: 4px;">
+  <a href="{{ url_for('officer_complaints') }}" class="btn btn-sm btn-outline" style="background: white;">📋 Grievance Management</a>
+  <a href="{{ url_for('officer_duplicate_reports') }}" class="btn btn-sm btn-outline" style="background: white;">♻️ Duplicate Complaint Reports</a>
+  <a href="{{ url_for('officer_map') }}" class="btn btn-sm btn-outline" style="background: white;">🗺️ Field Visit Map</a>
+  <a href="{{ url_for('officer_ai_suggestions') }}" class="btn btn-sm btn-outline" style="background: white;">💡 AI Dev Suggestions</a>
+  <a href="{{ url_for('officer_inspections') }}" class="btn btn-sm btn-outline" style="background: white;">🔍 Quality Inspections</a>
+  <a href="{{ url_for('officer_budget_management') }}" class="btn btn-sm btn-outline" style="background: white;">💰 Budget Management</a>
+  <a href="{{ url_for('officer_bill_verification') }}" class="btn btn-sm btn-outline" style="background: white;">🧾 Submit Bill</a>
+  <a href="{{ url_for('officer_scheme_management') }}" class="btn btn-sm btn-outline" style="background: white;">🎯 Scheme Management</a>
+  <a href="{{ url_for('feedback_management') }}" class="btn btn-sm btn-outline" style="background: white;">💬 Website Feedback</a>
+</div>
+
+<div class="card" style="margin-bottom: 24px;">
+  <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+    <div class="card-title">♻️ Duplicate Complaint Reports</div>
+    <a href="{{ url_for('officer_duplicate_reports', status='PENDING') }}" class="btn btn-sm btn-outline">
+      Review All ({{ pending_duplicate_reviews }})
+    </a>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr><th>Duplicate Tracking ID</th><th>Original Tracking ID</th><th>Citizen</th><th>Category</th><th>Reason</th><th>Submitted</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for report in pending_duplicate_reports %}
+            <tr>
+              <td>{{ report.duplicate_tracking_id }}</td>
+              <td>{{ report.original_tracking_id }}</td>
+              <td>{{ report.citizen_name }}</td>
+              <td>{{ report.category }}</td>
+              <td>{{ report.reason[:90] }}{% if report.reason|length > 90 %}…{% endif %}</td>
+              <td>{{ report.created_at }}</td>
+              <td><a class="btn btn-sm btn-primary" href="{{ url_for('officer_duplicate_report_detail', report_id=report.id) }}">Compare</a></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7" style="text-align: center; color: #64748b; padding: 20px;">No duplicate reports are awaiting review.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- High Priority Grievances Pending Action -->
+<div class="card">
+  <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+    <div class="card-title">🚨 Grievances Requiring Priority Action ({{ panchayat.name }})</div>
+    <a href="{{ url_for('officer_complaints') }}" class="btn btn-sm btn-outline">View All Grievances &rarr;</a>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Tracking ID</th>
+            <th>Category</th>
+            <th>Title & Landmark</th>
+            <th>Citizen & Mobile</th>
+            <th>Urgency</th>
+            <th>Status</th>
+            <th>AI Image Analysis</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in priority_complaints %}
+            <tr>
+              <td>
+                <a href="{{ url_for('officer_complaint_detail', complaint_id=c.id) }}" style="font-weight: 700; color: var(--primary);">
+                  {{ c.tracking_id }}
+                </a>
+                {% if c.voice_recorded == 1 %}
+                  <span title="Voice registered by citizen" style="margin-left: 2px;">🎙️</span>
+                {% endif %}
+              </td>
+              <td>
+                <span class="badge badge-assigned">{{ c.category }}</span>
+                <div style="font-size: 0.75rem; color: #64748b; margin-top: 2px;">{{ c.subcategory }}</div>
+              </td>
+              <td>
+                <div style="font-weight: 600; color: var(--slate-900);">{{ c.title }}</div>
+                {% if c.location_address %}
+                  <div style="font-size: 0.78rem; color: #64748b;">📍 {{ c.location_address }}</div>
+                {% endif %}
+              </td>
+              <td>
+                <div style="font-size: 0.85rem; font-weight: 600;">{{ c.citizen_name }}</div>
+                <div style="font-size: 0.75rem; color: #64748b;">📞 {{ c.citizen_phone or 'N/A' }}</div>
+              </td>
+              <td>
+                <span class="badge badge-{{ c.urgency.lower() }}">{{ c.urgency }}</span>
+              </td>
+              <td>
+                {% if c.status == 'Resolved' %}
+                  <span class="badge badge-resolved">Resolved</span>
+                {% elif c.status == 'In Progress' %}
+                  <span class="badge badge-progress">In Progress</span>
+                {% elif c.status == 'Assigned' %}
+                  <span class="badge badge-assigned">Assigned</span>
+                {% else %}
+                  <span class="badge badge-pending">Pending</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if c.image_analysis_status == 'completed' %}
+                  <strong style="font-size:.82rem;">{{ c.ai_detected_issue or 'Issue detected' }}</strong>
+                  <div style="font-size:.75rem; color:#64748b;">
+                    {{ c.ai_severity or 'Severity pending' }} · {{ c.ai_verification_status or 'Pending' }}
+                  </div>
+                {% elif c.image_analysis_status == 'unavailable' %}
+                  <span class="badge badge-pending">Unavailable</span>
+                {% elif c.image_analysis_status == 'pending' %}
+                  <span class="badge badge-pending">Pending</span>
+                {% else %}
+                  <span style="color:#64748b;">No photograph</span>
+                {% endif %}
+              </td>
+              <td>
+                <a href="{{ url_for('officer_complaint_detail', complaint_id=c.id) }}" class="btn btn-sm btn-primary">
+                  Review & Update &rarr;
+                </a>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="8" style="text-align: center; color: #64748b; padding: 24px;">No pending grievances in this Panchayat.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Rejected Budget Bills Section -->
+<div class="card" style="margin-bottom: 24px; border-left: 4px solid #dc2626;">
+  <div class="card-header" style="background: #fef2f2; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+    <div class="card-title" style="color: #991b1b;">Rejected / Correction Requested Bills ({{ rejected_bills|length }})</div>
+    <a href="{{ url_for('officer_bill_verification') }}" class="btn btn-sm btn-outline">View All Bills</a>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Bill / Invoice</th>
+            <th>Project / Vendor</th>
+            <th>Amount</th>
+            <th>Rejection Reason</th>
+            <th>Rejected At</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for bill in rejected_bills %}
+            <tr>
+              <td>
+                <strong>{{ bill.bill_number }}</strong>
+                <div style="font-size: 0.76rem; color: #64748b;">Inv: {{ bill.invoice_number or 'N/A' }}</div>
+              </td>
+              <td>
+                <div>{{ bill.project_name }}</div>
+                <div style="font-size: 0.76rem; color: #64748b;">{{ bill.vendor_name }}</div>
+              </td>
+              <td><strong>₹ {{ "{:,.2f}".format(bill.transaction_amount) }}</strong></td>
+              <td style="color: #b91c1c; font-size: 0.84rem;">{{ bill.verifier_remarks or bill.previous_rejection_reason or 'No reason recorded' }}</td>
+              <td style="font-size: 0.8rem; color: #64748b;">{{ bill.verified_at or bill.updated_at }}</td>
+              <td><span class="badge {{ 'badge-pending' if bill.status == 'Needs Correction' else 'badge-rejected' }}">{{ bill.status }}</span></td>
+              <td>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                  <a href="{{ url_for('officer_edit_rejected_bill', bill_id=bill.id) }}" class="btn btn-sm btn-primary">EDIT &amp; RESUBMIT</a>
+                  <form method="POST" action="{{ url_for('officer_delete_rejected_bill', bill_id=bill.id) }}"
+                        onsubmit="return confirm('Delete rejected bill {{ bill.bill_number }}? Verification audit history will be preserved for Admin review.');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-danger">DELETE</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7" style="text-align: center; color: #64748b; padding: 20px;">No rejected or correction-requested budget bills.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Development Projects Overview for this Panchayat -->
+<div class="card">
+  <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+    <div class="card-title">🏗️ Active Development Projects in {{ panchayat.name }}</div>
+    <a href="{{ url_for('officer_inspections') }}" class="btn btn-sm btn-outline">Conduct Inspection &rarr;</a>
+  </div>
+  <div class="card-body">
+    <div class="grid-2">
+      {% for proj in projects %}
+        <div style="padding: 14px; border: 1px solid var(--slate-200); border-radius: var(--radius-sm); background: #fafbfc;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
+            <strong style="color: var(--slate-900); font-size: 0.95rem;">{{ proj.project_name }}</strong>
+            <span class="badge badge-assigned">{{ proj.category }}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 0.82rem; color: #64748b; margin-bottom: 6px;">
+            <span>Budget: ₹ {{ "{:,.0f}".format(proj.sanctioned_amount) }}</span>
+            <span>Target: {{ proj.target_date }}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 700; margin-bottom: 4px;">
+            <span>{{ proj.status }}</span>
+            <span>{{ proj.progress_percent }}% Complete</span>
+          </div>
+          <div class="progress-bar-container">
+            <div class="progress-bar" style="width: {{ proj.progress_percent }}%;"></div>
+          </div>
+        </div>
+      {% else %}
+        <p style="color: #64748b; padding: 10px;">No ongoing projects recorded.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

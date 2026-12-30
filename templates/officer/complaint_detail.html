@@ -1,0 +1,463 @@
+{% extends "base.html" %}
+
+{% block title %}Officer Review: {{ complaint.tracking_id }} - SmartGram{% endblock %}
+
+{% block content %}
+<div style="max-width: 960px; margin: 0 auto;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div>
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+        <span style="font-size: 1.4rem; font-weight: 800; color: var(--primary);">{{ complaint.tracking_id }}</span>
+        <span class="badge badge-{{ complaint.urgency.lower() }}">{{ complaint.urgency }} Urgency</span>
+        <span class="badge badge-{% if complaint.status == 'DUPLICATE' %}duplicate{% elif complaint.status == 'Resolved' %}resolved{% elif complaint.status == 'In Progress' %}progress{% elif complaint.status == 'Assigned' %}assigned{% else %}pending{% endif %}">
+          {{ complaint.status }}
+        </span>
+      </div>
+      <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--slate-900);">{{ complaint.title }}</h1>
+    </div>
+    <a href="{{ url_for('officer_complaints') }}" class="btn btn-secondary btn-sm">&larr; Back to Grievances</a>
+  </div>
+
+  <div class="grid-3" style="align-items: flex-start;">
+    <!-- Main Left Column: Action Update Form & Details (2 cols) -->
+    <div style="grid-column: span 2;">
+      {% if complaint.status == 'DUPLICATE' %}
+        <div class="card" style="border-left: 4px solid #db2777; background: #fdf2f8;">
+          <div class="card-body">
+            <strong>This complaint is archived as a duplicate.</strong>
+            {% if complaint.duplicate_original_tracking_id %}
+              <div style="margin-top: 6px;">
+                Original complaint:
+                <a href="{{ url_for('officer_complaint_detail', complaint_id=complaint.duplicate_original_id) }}">{{ complaint.duplicate_original_tracking_id }}</a>
+              </div>
+            {% endif %}
+            {% if complaint.duplicate_reason %}<div style="margin-top: 6px;">Officer remarks: {{ complaint.duplicate_reason }}</div>{% endif %}
+          </div>
+        </div>
+      {% else %}
+      <!-- Action & Status Update Card (CORE WORKFLOW) -->
+      <div class="card" style="border: 2px solid #3b82f6;">
+        <div class="card-header" style="background: #eff6ff;">
+          <div class="card-title" style="color: #1e40af; font-size: 1.05rem;">
+            ⚡ Take Action & Update Status
+          </div>
+          <span style="font-size: 0.78rem; color: #64748b; font-weight: 600;">Updates trigger instant citizen notification</span>
+        </div>
+        <div class="card-body">
+          <form method="POST" action="{{ url_for('officer_complaint_detail', complaint_id=complaint.id) }}" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label" for="status">Grievance Status *</label>
+                <select name="status" id="status" class="form-select" required>
+                  <option value="Pending" {% if complaint.status == 'Pending' %}selected{% endif %}>Pending</option>
+                  <option value="Assigned" {% if complaint.status == 'Assigned' %}selected{% endif %}>Assigned</option>
+                  <option value="In Progress" {% if complaint.status == 'In Progress' %}selected{% endif %}>In Progress (Work Underway)</option>
+                  <option value="Resolved" {% if complaint.status == 'Resolved' %}selected{% endif %}>Resolved (Repairs Verified)</option>
+                  <option value="Rejected" {% if complaint.status == 'Rejected' %}selected{% endif %}>Rejected (Invalid / outside scope)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="urgency">Officer Assessed Urgency *</label>
+                <select name="urgency" id="urgency" class="form-select" required>
+                  <option value="Critical" {% if complaint.urgency == 'Critical' %}selected{% endif %}>Critical (Immediate Hazard)</option>
+                  <option value="High" {% if complaint.urgency == 'High' %}selected{% endif %}>High</option>
+                  <option value="Medium" {% if complaint.urgency == 'Medium' %}selected{% endif %}>Medium</option>
+                  <option value="Low" {% if complaint.urgency == 'Low' %}selected{% endif %}>Low</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="officer_action_notes">Field Action / Inspection Notes:</label>
+              <textarea name="officer_action_notes" id="officer_action_notes" rows="3" class="form-control" placeholder="Describe actions taken (e.g. Field visited on April 4. Contractor instructed to clear debris. Materials dispatched.)">{{ complaint.officer_action_notes or '' }}</textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="resolution_notes">Final Resolution Report (Required if marking Resolved):</label>
+              <textarea name="resolution_notes" id="resolution_notes" rows="3" class="form-control" placeholder="Details of completed repairs, lab certifications, or permanent fixes...">{{ complaint.resolution_notes or '' }}</textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="resolution_photo">Upload Resolution Proof Photo (Optional):</label>
+              <input type="file" name="resolution_photo" id="resolution_photo" class="form-control" accept="image/*,.pdf">
+              {% if complaint.resolution_photo_url %}
+                <small style="color: #059669; display: block; margin-top: 4px;">✓ Resolution proof already uploaded.</small>
+              {% endif %}
+            </div>
+
+            <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:14px;margin-bottom:14px;">
+              <strong style="color:#065f46;display:block;margin-bottom:6px;">Repair Verification Evidence &amp; Reused Materials (Required when marking Resolved)</strong>
+              <p style="font-size:0.8rem;color:var(--slate-600);margin:0 0 10px;">Submitting completion sets status to <strong>Awaiting Citizen Verification</strong>. Reuse of available or recovered materials is encouraged where technically suitable.</p>
+
+              <div class="grid-2" style="margin-top:10px;">
+                <div class="form-group"><label class="form-label">Before-repair photo * (JPG, PNG, WebP)</label><input type="file" class="form-control" name="before_photo" accept="image/jpeg,image/png,image/webp"></div>
+                <div class="form-group"><label class="form-label">Before-repair video * (MP4, MOV, WebM)</label><input type="file" class="form-control" name="before_video" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"></div>
+              </div>
+              <div class="grid-2">
+                <div class="form-group"><label class="form-label">After-repair photo * (JPG, PNG, WebP)</label><input type="file" class="form-control" name="after_photo" accept="image/jpeg,image/png,image/webp"></div>
+                <div class="form-group"><label class="form-label">After-repair video * (MP4, MOV, WebM)</label><input type="file" class="form-control" name="after_video" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"></div>
+              </div>
+
+              <div style="margin:10px 0;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                  <strong style="font-size:0.86rem;color:#065f46;">Materials Used (Reused / Available / New) *</strong>
+                  <button type="button" class="btn btn-sm btn-outline" onclick="addMaterialRow()">+ Add Material</button>
+                </div>
+                <div id="materialsContainer" style="display:grid;gap:8px;">
+                  <div class="material-row" style="display:grid;grid-template-columns:1.5fr 0.8fr 1.2fr 0.8fr auto;gap:6px;align-items:center;">
+                    <input type="text" class="form-control" name="material_name[]" placeholder="Material name (e.g. Recycled gravel)">
+                    <input type="text" class="form-control" name="material_quantity[]" placeholder="Qty (e.g. 2 bags)">
+                    <select class="form-select" name="material_source[]">
+                      {% for src in material_sources %}
+                        <option value="{{ src }}">{{ src }}</option>
+                      {% endfor %}
+                    </select>
+                    <input type="number" step="0.01" min="0" class="form-control" name="material_estimated_cost[]" placeholder="Cost ₹">
+                    <button type="button" class="btn btn-sm btn-outline" onclick="this.parentElement.remove()" title="Remove">×</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid-2"><div class="form-group"><label class="form-label">Repair completion date *</label><input type="date" class="form-control" name="completion_date"></div><div class="form-group"><label class="form-label">Work details</label><input class="form-control" name="work_details" placeholder="Team / method / technical suitability notes"></div></div>
+              <div class="form-group" style="margin-bottom:0;"><label class="form-label">Repair description *</label><textarea class="form-control" name="repair_description" rows="2" placeholder="Describe the completed work and why reused/available materials are suitable"></textarea></div>
+            </div>
+            <script>
+              function addMaterialRow() {
+                const container = document.getElementById('materialsContainer');
+                const row = document.createElement('div');
+                row.className = 'material-row';
+                row.style.cssText = 'display:grid;grid-template-columns:1.5fr 0.8fr 1.2fr 0.8fr auto;gap:6px;align-items:center;';
+                row.innerHTML = `<input type="text" class="form-control" name="material_name[]" placeholder="Material name">
+                  <input type="text" class="form-control" name="material_quantity[]" placeholder="Qty">
+                  <select class="form-select" name="material_source[]">{% for src in material_sources %}<option value="{{ src }}">{{ src }}</option>{% endfor %}</select>
+                  <input type="number" step="0.01" min="0" class="form-control" name="material_estimated_cost[]" placeholder="Cost ₹">
+                  <button type="button" class="btn btn-sm btn-outline" onclick="this.parentElement.remove()" title="Remove">×</button>`;
+                container.appendChild(row);
+              }
+            </script>
+
+            <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; font-weight: 700;">
+              Save Action Notes & Dispatch Status Update &rarr;
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Complaint Info Card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Grievance Information & Citizen Description</div>
+        </div>
+        <div class="card-body">
+          <div style="margin-bottom: 14px;">
+            <strong style="color: var(--slate-600); font-size: 0.8rem; text-transform: uppercase;">Category:</strong>
+            <div style="font-weight: 700; color: var(--slate-900); font-size: 0.95rem;">
+              {{ complaint.category }} &rsaquo; {{ complaint.subcategory }}
+            </div>
+          </div>
+          <div style="margin-bottom: 14px;">
+            <strong style="color: var(--slate-600); font-size: 0.8rem; text-transform: uppercase;">Registration Number:</strong>
+            <div style="font-weight: 700;">{{ complaint.registration_number or 'Not available' }}</div>
+          </div>
+          <div style="margin-bottom: 14px;">
+            <strong style="color: var(--slate-600); font-size: 0.8rem; text-transform: uppercase;">Email Notification:</strong>
+            <div style="font-weight: 700;">{{ complaint.email_delivery_status or 'Not recorded' }}</div>
+            {% if complaint.email_error_message %}<small style="color: var(--slate-600);">{{ complaint.email_error_message }}</small>{% endif %}
+            {% if complaint.email_sent_at %}<small style="display:block;color:var(--slate-600);">SMTP accepted: {{ complaint.email_sent_at }}</small>{% endif %}
+          </div>
+
+          <div style="margin-bottom: 14px;">
+            <strong style="color: var(--slate-600); font-size: 0.8rem; text-transform: uppercase;">Citizen Description:</strong>
+            <p style="font-size: 0.92rem; color: var(--slate-800); line-height: 1.6; margin-top: 4px; white-space: pre-line;">
+              {{ complaint.description }}
+            </p>
+          </div>
+
+          {% if complaint.location_address %}
+            <div style="margin-bottom: 14px;">
+              <strong style="color: var(--slate-600); font-size: 0.8rem; text-transform: uppercase;">Landmark:</strong>
+              <div style="font-size: 0.88rem; color: var(--slate-800);">📍 {{ complaint.location_address }}</div>
+            </div>
+          {% endif %}
+
+          {% if complaint.photo_url %}
+            <div style="margin-top: 14px;">
+              <strong style="color: var(--slate-600); font-size: 0.8rem; text-transform: uppercase;">Citizen Attachment:</strong>
+              <div style="margin-top: 6px;">
+                <img src="{{ url_for('static', filename='uploads/' + complaint.photo_url) }}" alt="Issue Photo" style="max-width: 100%; max-height: 280px; border-radius: var(--radius-sm); border: 1px solid var(--slate-200);">
+              </div>
+            </div>
+          {% endif %}
+          {% if evidence_items %}
+            <div style="margin-top: 14px;">
+              <strong style="color: var(--slate-600); font-size: 0.8rem; text-transform: uppercase;">Submitted Evidence Files:</strong>
+              <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 8px;">
+                {% for item in evidence_items %}
+                  {% if item.evidence_type == 'video' %}
+                    <div style="padding: 10px; border: 1px solid var(--slate-200); border-radius: var(--radius-sm); background: var(--slate-50);">
+                      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+                        <span style="font-size: 0.82rem; font-weight: 700;">🎥 {{ item.original_filename }}</span>
+                        <a href="{{ url_for('complaint_evidence_file', complaint_id=complaint.id, evidence_id=item.id, download=1) }}" class="btn btn-sm btn-outline">Download Video</a>
+                      </div>
+                      <video controls playsinline preload="metadata" style="width: 100%; max-height: 300px; border-radius: var(--radius-sm); background: #0f172a;">
+                        <source src="{{ url_for('complaint_evidence_file', complaint_id=complaint.id, evidence_id=item.id) }}" type="{{ item.content_type }}">
+                      </video>
+                    </div>
+                  {% else %}
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--slate-200); border-radius: var(--radius-sm);">
+                      <span style="font-size: 0.82rem; font-weight: 600;">📎 {{ item.original_filename }}</span>
+                      <div style="display: flex; gap: 8px;">
+                        <a href="{{ url_for('complaint_evidence_file', complaint_id=complaint.id, evidence_id=item.id) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline">Preview</a>
+                        <a href="{{ url_for('complaint_evidence_file', complaint_id=complaint.id, evidence_id=item.id, download=1) }}" class="btn btn-sm btn-outline">Download</a>
+                      </div>
+                    </div>
+                  {% endif %}
+                {% endfor %}
+              </div>
+            </div>
+          {% endif %}
+          {% if offline_attachments %}
+            <div style="margin-top: 14px;">
+              <strong style="color: var(--slate-600); font-size: 0.8rem; text-transform: uppercase;">Offline Photos:</strong>
+              <div class="offline-attachment-grid">
+                {% for attachment in offline_attachments %}
+                  <a href="{{ url_for('complaint_attachment', complaint_id=complaint.id, attachment_id=attachment.id) }}">
+                    <img src="{{ url_for('complaint_attachment', complaint_id=complaint.id, attachment_id=attachment.id) }}" alt="Complaint photo">
+                  </a>
+                {% endfor %}
+              </div>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if escalations %}
+      <div class="card" style="border-left: 4px solid #b45309;">
+        <div class="card-header" style="background: #fffbeb;">
+          <div class="card-title" style="color: #92400e;">Escalations &amp; District Officer Directives</div>
+        </div>
+        <div class="card-body">
+          {% for esc in escalations %}
+            <div style="border-bottom: 1px solid var(--slate-200); padding: 10px 0;">
+              <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+                <strong>{{ esc.escalation_tracking_id }}</strong>
+                <span class="badge badge-{{ 'resolved' if esc.status in ['Closed', 'Resolved'] else ('rejected' if esc.status == 'Rejected' else 'pending') }}">{{ esc.status }}</span>
+              </div>
+              <p style="font-size:0.86rem;margin:6px 0;"><strong>Reason:</strong> {{ esc.reason_category or esc.escalation_reason }}</p>
+              {% if esc.detailed_explanation %}<p style="font-size:0.84rem;color:var(--slate-700);margin:4px 0;">{{ esc.detailed_explanation }}</p>{% endif %}
+              {% if esc.verifier_remarks %}<p style="font-size:0.84rem;color:#065f46;margin:4px 0;"><strong>District Officer Remarks:</strong> {{ esc.verifier_remarks }}</p>{% endif %}
+              {% if esc.administrative_action %}<p style="font-size:0.84rem;color:#b45309;font-weight:700;margin:4px 0;">Administrative Action: {{ esc.administrative_action }}</p>{% endif %}
+              {% if esc.gp_officer_id == current_user.id and esc.status not in ['Closed', 'Rejected'] %}
+                <form method="POST" action="{{ url_for('officer_escalation_explanation', escalation_id=esc.id) }}" style="margin-top:8px;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <textarea name="explanation" rows="2" class="form-control" placeholder="Submit your written explanation to the District Officer..." required></textarea>
+                  <button type="submit" class="btn btn-sm btn-primary" style="margin-top:6px;">Submit Explanation</button>
+                </form>
+              {% endif %}
+            </div>
+          {% endfor %}
+          {% if explanations %}
+            <div style="margin-top:10px;">
+              <strong style="font-size:0.84rem;">Submitted Explanations:</strong>
+              {% for x in explanations %}
+                <div style="font-size:0.82rem;border-top:1px solid var(--slate-100);padding-top:6px;margin-top:6px;">
+                  <strong>{{ x.officer_name }}</strong> · <small style="color:var(--slate-600);">{{ x.created_at }}</small><br>{{ x.explanation }}
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if repair_evidence %}
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Submitted Repair Evidence &amp; Materials Log</div>
+        </div>
+        <div class="card-body">
+          {% for ev in repair_evidence %}
+            <div style="border-bottom: 1px solid var(--slate-200); padding: 10px 0;">
+              <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+                <strong>Completed {{ ev.completion_date }}</strong>
+                <span class="badge badge-{{ 'resolved' if ev.verification_status == 'Approved' else ('rejected' if ev.verification_status == 'Rejected' else 'pending') }}">{{ ev.verification_status }}</span>
+              </div>
+              <p style="font-size:0.86rem;margin:6px 0;">{{ ev.repair_description }}</p>
+              <div class="grid-2" style="gap:8px;margin-bottom:8px;">
+                {% if ev.before_photo_filename %}<div><small style="display:block;font-weight:600;">Before Photo</small><img src="{{ url_for('accountability_file', complaint_id=complaint.id, filename=ev.before_photo_filename) }}" style="width:100%;max-height:170px;object-fit:cover;border-radius:6px;" alt="Before repair"></div>{% endif %}
+                {% if ev.after_photo_filename %}<div><small style="display:block;font-weight:600;">After Photo</small><img src="{{ url_for('accountability_file', complaint_id=complaint.id, filename=ev.after_photo_filename) }}" style="width:100%;max-height:170px;object-fit:cover;border-radius:6px;" alt="After repair"></div>{% endif %}
+                {% if ev.before_video_filename %}<div><small style="display:block;font-weight:600;">Before Video</small><video controls playsinline preload="metadata" style="width:100%;max-height:170px;border-radius:6px;background:#0f172a;"><source src="{{ url_for('accountability_file', complaint_id=complaint.id, filename=ev.before_video_filename) }}" type="{{ ev.before_video_content_type or 'video/mp4' }}"></video></div>{% endif %}
+                {% if ev.after_video_filename %}<div><small style="display:block;font-weight:600;">After Video</small><video controls playsinline preload="metadata" style="width:100%;max-height:170px;border-radius:6px;background:#0f172a;"><source src="{{ url_for('accountability_file', complaint_id=complaint.id, filename=ev.after_video_filename) }}" type="{{ ev.after_video_content_type or 'video/mp4' }}"></video></div>{% endif %}
+              </div>
+              {% set mats = repair_materials_by_evidence.get(ev.id, []) %}
+              {% if mats %}
+                <div class="table-responsive">
+                  <table class="table" style="font-size:0.82rem;">
+                    <thead><tr><th>Material</th><th>Quantity</th><th>Source</th><th>Est. Cost (₹)</th></tr></thead>
+                    <tbody>
+                      {% for m in mats %}
+                        <tr><td>{{ m.material_name }}</td><td>{{ m.quantity }}</td><td><span class="badge badge-{{ 'resolved' if m.is_reused else 'assigned' }}">{{ m.source }}</span></td><td>₹ {{ "{:,.2f}".format(m.estimated_cost) }}</td></tr>
+                      {% endfor %}
+                    </tbody>
+                    <tfoot><tr><td colspan="3" style="text-align:right;"><strong>Total Estimated Cost</strong></td><td><strong>₹ {{ "{:,.2f}".format(ev.total_estimated_cost or 0) }}</strong></td></tr></tfoot>
+                  </table>
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Timeline Logs -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📜 Action Audit Trail</div>
+        </div>
+        <div class="card-body">
+          <div class="timeline">
+            {% for log in logs %}
+              <div class="timeline-item">
+                <div class="timeline-marker"></div>
+                <div class="timeline-content">
+                  <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px;">
+                    <strong>{{ log.action_by_name }} ({{ log.action_by_role|capitalize }})</strong>
+                    <span style="color: #64748b; font-size: 0.75rem;">{{ log.created_at }}</span>
+                  </div>
+                  {% if log.new_status %}
+                    <span class="badge badge-{% if log.new_status == 'DUPLICATE' %}duplicate{% elif log.new_status == 'Rejected' %}rejected{% elif log.new_status == 'Resolved' %}resolved{% elif log.new_status == 'In Progress' %}progress{% else %}assigned{% endif %}" style="font-size: 0.7rem; margin-bottom: 4px;">
+                      {{ log.new_status }}
+                    </span>
+                  {% endif %}
+                  <p style="font-size: 0.85rem; color: var(--slate-700); margin: 0;">{{ log.notes }}</p>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Citizen Contact & Location Map (1 col) -->
+    <div style="grid-column: span 1;">
+      <!-- Citizen Contact Details -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title" style="font-size: 0.95rem;">👤 Citizen Contact</div>
+        </div>
+        <div class="card-body" style="font-size: 0.85rem; line-height: 1.8;">
+          <div><strong>Name:</strong> {{ complaint.citizen_name }}</div>
+          <div><strong>Phone:</strong> <a href="tel:{{ complaint.citizen_phone }}">{{ complaint.citizen_phone or 'Not Provided' }}</a></div>
+          <div><strong>Email:</strong> {{ complaint.citizen_email }}</div>
+          <div><strong>Registered Date:</strong> {{ complaint.created_at }}</div>
+        </div>
+      </div>
+
+      <!-- AI Prioritization Summary -->
+      <div class="card" style="border-left: 4px solid #10b981; background: #fafbfc;">
+        <div class="card-header">
+          <div class="card-title" style="font-size: 0.95rem;">🤖 AI Triage Metrics</div>
+        </div>
+        <div class="card-body" style="font-size: 0.82rem; line-height: 1.6;">
+          <div><strong>AI Suggested Category:</strong> {{ complaint.ai_predicted_category }}</div>
+          <div><strong>Priority Score:</strong> {{ complaint.ai_priority_score or 65 }} / 100</div>
+          <div><strong>Confidence:</strong> {{ (complaint.ai_confidence * 100)|int if complaint.ai_confidence else 90 }}%</div>
+          {% if complaint.ai_summary %}
+            <div style="margin-top: 8px; font-style: italic; color: #64748b;">
+              "{{ complaint.ai_summary }}"
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- AI Image Analysis -->
+      <div class="card" style="border-left: 4px solid #6366f1; background: #fafbff;">
+        <div class="card-header">
+          <div class="card-title" style="font-size: 0.95rem;">🔎 AI Image Analysis</div>
+        </div>
+        <div class="card-body" style="font-size: 0.82rem; line-height: 1.65;">
+          {% if image_analysis and image_analysis.status == 'completed' %}
+            <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+              <span class="badge badge-{{ image_analysis.severity.lower() }}">{{ image_analysis.severity }} severity</span>
+              <span class="badge {% if image_analysis.verification_status == 'Verified' %}badge-resolved{% else %}badge-pending{% endif %}">
+                {{ image_analysis.verification_status }}
+              </span>
+            </div>
+            <div><strong>AI detected issue:</strong> {{ image_analysis.detected_issue }}</div>
+            <div><strong>Damage type:</strong> {{ image_analysis.damage_type }}</div>
+            <div><strong>Affected infrastructure:</strong> {{ image_analysis.affected_infrastructure }}</div>
+            <div><strong>Visible safety risks:</strong> {{ image_analysis.safety_risks }}</div>
+            <div><strong>Image quality:</strong> {{ image_analysis.image_quality }}</div>
+            <div><strong>Confidence:</strong> {{ (image_analysis.confidence * 100)|int }}%</div>
+            <div><strong>Description match:</strong> {{ image_analysis.description_match|capitalize }}</div>
+            {% if image_analysis.mismatch_detected %}
+              <div style="color:#b91c1c; font-weight:700; margin-top:6px;">⚠️ Photograph may not match the complaint description.</div>
+            {% endif %}
+            <div style="margin-top:8px;"><strong>AI explanation:</strong><br>{{ image_analysis.explanation }}</div>
+            <div style="margin-top:8px;"><strong>Recommended action:</strong><br>{{ image_analysis.recommended_action }}</div>
+          {% elif image_analysis and image_analysis.status == 'unavailable' %}
+            <span class="badge badge-pending">Analysis unavailable</span>
+            <p style="margin-top:8px; color:#64748b;">
+              The photograph was preserved, but Gemini Vision analysis is currently unavailable.
+              Officer verification is required.
+            </p>
+          {% else %}
+            <span class="badge badge-pending">Analysis pending</span>
+            <p style="margin-top:8px; color:#64748b;">
+              AI image analysis has not been completed yet. Officer verification is required.
+            </p>
+          {% endif %}
+          {% if complaint.photo_url and (not image_analysis or image_analysis.status != 'completed') %}
+            <form method="post" action="{{ url_for('retry_officer_complaint_image_analysis', complaint_id=complaint.id) }}" style="margin-top:12px;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline" style="width:100%;">
+                Retry AI Image Analysis
+              </button>
+            </form>
+          {% endif %}
+          <p style="margin-top:10px; padding-top:10px; border-top:1px solid var(--slate-200); color:#64748b;">
+            AI findings are advisory only. Officers must verify the evidence before changing complaint status.
+          </p>
+        </div>
+      </div>
+
+      <!-- Location Coordinates & Map -->
+      {% if complaint.latitude and complaint.longitude %}
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" style="font-size: 0.95rem;">📍 Field Location</div>
+          </div>
+          <div class="card-body" style="padding: 0;">
+            <div id="officerDetailMap" style="height: 220px; width: 100%;"></div>
+            <div style="padding: 8px 12px; font-size: 0.78rem; color: #64748b; background: var(--slate-50);">
+              Lat: {{ complaint.latitude }}, Lng: {{ complaint.longitude }}
+            </div>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if complaint.latitude and complaint.longitude %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const map = L.map("officerDetailMap").setView([{{ complaint.latitude }}, {{ complaint.longitude }}], 14);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap'
+  }).addTo(map);
+
+  L.marker([{{ complaint.latitude }}, {{ complaint.longitude }}])
+    .addTo(map)
+    .bindPopup("<strong>{{ complaint.tracking_id }}</strong><br>{{ complaint.title }}")
+    .openPopup();
+});
+</script>
+{% endif %}
+{% endblock %}

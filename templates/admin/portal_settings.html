@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Portal Settings &amp; Policies - SmartGram{% endblock %}
+{% block content %}
+<div style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+  <div>
+    <h1 style="font-size: 1.6rem; font-weight: 800; margin: 0;">⚙️ Portal Settings &amp; Policies</h1>
+    <p style="color: var(--slate-600); font-size: 0.88rem; margin: 4px 0 0;">Manage homepage announcement, footer contact info, technical support, and bilingual policy versions.</p>
+  </div>
+  <a href="{{ url_for('admin_dashboard') }}" class="btn btn-sm btn-secondary">&larr; Admin Dashboard</a>
+</div>
+
+<div class="card" style="margin-bottom: 24px;">
+  <div class="card-header"><div class="card-title">Homepage Announcement &amp; Footer Information</div></div>
+  <div class="card-body">
+    <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="mode" value="settings">
+      {% for key, label in [
+        ('homepage_announcement', 'Homepage Announcement'),
+        ('contact_email', 'Contact Email'),
+        ('contact_phone', 'Contact Phone'),
+        ('contact_address', 'Contact Address'),
+        ('technical_support', 'Technical Support Text'),
+        ('last_updated', 'Last Updated Date')
+      ] %}
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="{{ key }}_en">{{ label }} (English)</label>
+            <input class="form-control" id="{{ key }}_en" name="{{ key }}_en" value="{{ settings[key].en }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="{{ key }}_kn">{{ label }} (Kannada)</label>
+            <input class="form-control" id="{{ key }}_kn" name="{{ key }}_kn" value="{{ settings[key].kn }}">
+          </div>
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary" style="font-weight: 700;">Save Portal Settings</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><div class="card-title">Policy Pages &amp; Versions</div></div>
+  <div class="card-body">
+    {% for policy in policies %}
+      <form method="POST" style="padding: 14px; border: 1px solid var(--slate-200); border-radius: 10px; margin-bottom: 14px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="mode" value="policy">
+        <input type="hidden" name="slug" value="{{ policy.slug }}">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+          <strong>{{ policy.title_en }} ({{ policy.slug }})</strong>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <label style="font-size: 0.78rem;">Version:</label>
+            <input class="form-control" style="width: 90px; padding: 4px 8px;" name="version" value="{{ policy.version }}">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">English Content</label>
+            <textarea class="form-control" name="content_en" rows="2">{{ policy.content_en }}</textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Kannada Content</label>
+            <textarea class="form-control" name="content_kn" rows="2">{{ policy.content_kn }}</textarea>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-sm btn-outline">Update Policy</button>
+      </form>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

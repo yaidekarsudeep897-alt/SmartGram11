@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Budget Management - SmartGram Officer{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+  <div>
+    <h1 style="font-size:clamp(1.55rem,4vw,2rem);font-weight:800;color:var(--slate-900);">Budget Management</h1>
+    <p style="color:var(--slate-600);">Manage published budget records for <strong>{{ panchayat.name }}</strong>.</p>
+  </div>
+  <a href="{{ url_for('officer_dashboard') }}" class="btn btn-secondary btn-sm">&larr; Officer Dashboard</a>
+</div>
+
+<div class="grid-2" style="align-items:start;">
+  <div class="card">
+    <div class="card-header"><div class="card-title">{{ 'Edit Budget Record' if editing_record else 'Add Budget Record' }}</div></div>
+    <div class="card-body">
+      <form method="POST" enctype="multipart/form-data"
+            action="{{ url_for('edit_officer_budget_record', record_id=editing_record.id) if editing_record else url_for('officer_budget_management') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="financial_year">Financial Year *</label>
+            <input class="form-control" id="financial_year" name="financial_year" placeholder="2026-27" pattern="[0-9]{4}-[0-9]{2}" required
+                   value="{{ form_data.get('financial_year', editing_record.financial_year if editing_record else '') }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="category">Development Category *</label>
+            <select class="form-select" id="category" name="category" required>
+              <option value="">Select category</option>
+              {% for option in category_options %}
+                <option value="{{ option }}" {% if form_data.get('category', editing_record.category if editing_record else '') == option %}selected{% endif %}>{{ option }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="project_name">Project Name *</label>
+          <input class="form-control" id="project_name" name="project_name" maxlength="150" required
+                 value="{{ form_data.get('project_name', editing_record.project_name if editing_record else '') }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="description">Project Description *</label>
+          <textarea class="form-control" id="description" name="description" rows="4" minlength="10" maxlength="3000" required>{{ form_data.get('description', editing_record.description if editing_record else '') }}</textarea>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="allocated_amount">Allocated Amount (₹) *</label>
+            <input class="form-control" type="number" id="allocated_amount" name="allocated_amount" min="0.01" max="1000000000" step="0.01" required
+                   value="{{ form_data.get('allocated_amount', editing_record.allocated_amount if editing_record else '') }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="expenditure_amount">Expenditure Amount (₹) *</label>
+            <input class="form-control" type="number" id="expenditure_amount" name="expenditure_amount" min="0" max="1000000000" step="0.01" required
+                   value="{{ form_data.get('expenditure_amount', editing_record.expenditure_amount if editing_record else 0) }}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="documents">Bills / Receipts / Supporting Documents</label>
+          <input class="form-control" type="file" id="documents" name="documents" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
+          <small style="color:var(--slate-600);font-size:.78rem;">PDF or image, up to 10 MB each. Maximum 10 files.</small>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="submit" class="btn btn-outline">Save as Unpublished</button>
+          <button type="submit" name="publish_now" value="1" class="btn btn-primary">Save & Publish</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Search & Filter Records</div></div>
+    <div class="card-body">
+      <form method="GET" action="{{ url_for('officer_budget_management') }}">
+        <div class="form-group">
+          <label class="form-label" for="q">Search</label>
+          <input class="form-control" id="q" name="q" value="{{ search_q }}" placeholder="Project name or description">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="category_filter">Category</label>
+          <select class="form-select" id="category_filter" name="category">
+            <option value="">All categories</option>
+            {% for option in category_options %}
+              <option value="{{ option }}" {% if category_filter == option %}selected{% endif %}>{{ option }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="status_filter">Publication Status</label>
+          <select class="form-select" id="status_filter" name="status">
+            <option value="">All statuses</option>
+            <option value="published" {% if status_filter == 'published' %}selected{% endif %}>Published</option>
+            <option value="unpublished" {% if status_filter == 'unpublished' %}selected{% endif %}>Unpublished</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%">Apply Filters</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><div class="card-title">Budget Records ({{ records|length }})</div></div>
+  <div class="card-body" style="padding:0;">
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Financial Year</th><th>Project</th><th>Category</th><th>Allocated</th><th>Spent</th><th>Remaining</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for record in records %}
+            <tr>
+              <td>{{ record.financial_year }}</td>
+              <td><strong>{{ record.project_name }}</strong><div style="font-size:.78rem;color:var(--slate-600);">{{ record.description[:90] }}{% if record.description|length > 90 %}...{% endif %}</div></td>
+              <td>{{ record.category }}</td>
+              <td>₹ {{ "{:,.2f}".format(record.allocated_amount) }}</td>
+              <td>₹ {{ "{:,.2f}".format(record.expenditure_amount) }}</td>
+              <td>₹ {{ "{:,.2f}".format(record.remaining_balance) }}</td>
+              <td>{{ 'Published' if record.is_published else 'Unpublished' }}</td>
+              <td>
+                <a href="{{ url_for('edit_officer_budget_record', record_id=record.id) }}" class="btn btn-sm btn-outline">Edit</a>
+                <form method="POST" action="{{ url_for('update_officer_budget_publication', record_id=record.id) }}" style="display:inline;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="{{ 'unpublish' if record.is_published else 'publish' }}">
+                  <button type="submit" class="btn btn-sm btn-outline">{{ 'Unpublish' if record.is_published else 'Publish' }}</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="8" style="text-align:center;color:var(--slate-600);padding:24px;">No budget records found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% if total_pages > 1 %}
+  <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+    {% for page_number in range(1, total_pages + 1) %}
+      <a class="btn btn-sm {{ 'btn-primary' if page_number == page else 'btn-outline' }}"
+         href="{{ url_for('officer_budget_management', q=search_q, category=category_filter, status=status_filter, page=page_number) }}">{{ page_number }}</a>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

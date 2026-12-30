@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Email Notification Monitor - SmartGram{% endblock %}
+{% block content %}
+<div style="max-width:1200px;margin:0 auto">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px">
+    <div><h1>Email Notification Monitor</h1><p>SMTP “sent” means accepted by Gmail, not confirmed recipient delivery.</p></div>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary btn-sm">← Dashboard</a>
+  </div>
+  <div class="grid-4" style="margin-bottom:24px">
+    <div class="stat-card"><div><div class="stat-val">{{ stats.total or 0 }}</div><div class="stat-label">Total</div></div></div>
+    <div class="stat-card"><div><div class="stat-val">{{ stats.sent or 0 }}</div><div class="stat-label">Accepted by SMTP</div></div></div>
+    <div class="stat-card"><div><div class="stat-val">{{ stats.failed or 0 }}</div><div class="stat-label">Failed</div></div></div>
+    <div class="stat-card"><div><div class="stat-val">{{ stats.pending or 0 }}</div><div class="stat-label">Pending</div></div></div>
+  </div>
+  <div class="card"><div class="card-header"><div class="card-title">Recent notification history ({{ total }})</div></div><div class="card-body">
+    <form method="get" class="form-group" style="max-width:240px"><label class="form-label" for="status">Delivery status</label><select class="form-select" name="status" id="status" onchange="this.form.submit()"><option value="">All</option>{% for value in ['PENDING','SENDING','SENT','FAILED'] %}<option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></form>
+    <div class="table-responsive"><table class="table"><thead><tr><th>Created / Sent</th><th>Event</th><th>Related record</th><th>Recipient</th><th>Status</th><th>Attempts</th><th>Details</th><th></th></tr></thead><tbody>
+    {% for item in logs %}<tr><td>{{ item.created_at }}{% if item.sent_at %}<br><small>Accepted {{ item.sent_at }}</small>{% endif %}</td><td>{{ item.event_type }}</td><td>{{ item.related_type or '—' }} {{ item.related_id or '' }}</td><td>{{ item.recipient_email }}</td><td>{{ item.delivery_status }}</td><td>{{ item.attempt_count }}</td><td style="max-width:280px;white-space:normal">{{ item.error_message or item.subject }}</td><td>{% if item.delivery_status != 'SENT' %}<form method="post" action="{{ url_for('admin_retry_central_email', notification_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline" type="submit">Retry</button></form>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="8" style="text-align:center;padding:20px">No email notifications found.</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% if total_pages > 1 %}<p>Page {{ page }} of {{ total_pages }} {% if page > 1 %}<a href="{{ url_for('admin_email_monitor', status=status_filter, page=page-1) }}">Previous</a>{% endif %} {% if page < total_pages %}<a href="{{ url_for('admin_email_monitor', status=status_filter, page=page+1) }}">Next</a>{% endif %}</p>{% endif %}
+  </div></div>
+</div>
+{% endblock %}

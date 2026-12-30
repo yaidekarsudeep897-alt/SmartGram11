@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Citizens - District Admin - SmartGram{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+  <div>
+    <h1 style="font-size: 1.8rem; font-weight: 800; color: var(--slate-900);">
+      👥 Citizen Registry & Demographics
+    </h1>
+    <p style="color: var(--slate-600); font-size: 0.9rem;">
+      Platform-wide directory of registered village citizens and grievance activity.
+    </p>
+  </div>
+  <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary btn-sm">&larr; Dashboard</a>
+</div>
+
+<!-- Admin KPIs -->
+<div class="grid-3" style="margin-bottom: 28px;">
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #e0e7ff; color: #3730a3;">👥</div>
+    <div>
+      <div class="stat-val">{{ kpi_total }}</div>
+      <div class="stat-label">Total Registered Citizens</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: #fef3c7; color: #92400e;">📋</div>
+    <div>
+      <div class="stat-val">{{ kpi_complaints }}</div>
+      <div class="stat-label">Total Citizen Grievances</div>
+    </div>
+  </div>
+</div>
+
+<!-- Search & Filters -->
+<div class="card" style="margin-bottom: 24px; padding: 16px 20px;">
+  <form method="GET" action="{{ url_for('admin_citizens') }}" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+    <input type="text" name="q" value="{{ search_q }}" class="form-control" placeholder="Search by citizen name, email, phone, or Gram Panchayat..." style="flex: 1; min-width: 250px;">
+    <button type="submit" class="btn btn-primary">Search</button>
+    {% if search_q or panchayat_filter %}
+      <a href="{{ url_for('admin_citizens') }}" class="btn btn-outline">Clear</a>
+    {% endif %}
+  </form>
+</div>
+
+<!-- Citizens Table -->
+<div class="card">
+  <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+    <div class="card-title">Registered Citizens (Page {{ page }} of {{ total_pages }} • Total: {{ total_citizens }})</div>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Citizen Name</th>
+            <th>Email & Contact</th>
+            <th>Gram Panchayat</th>
+            <th>Grievances</th>
+            <th>Registered Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in citizens %}
+            <tr>
+              <td>
+                <strong style="color: var(--slate-900);">{{ c.name }}</strong>
+              </td>
+              <td>
+                <div>{{ c.email }}</div>
+                <div style="font-size: 0.78rem; color: var(--slate-500);">{{ c.phone or 'No Phone' }}</div>
+              </td>
+              <td>
+                <div><strong>{{ c.panchayat_name or 'Not Assigned' }}</strong></div>
+                <div style="font-size: 0.78rem; color: var(--slate-500);">{{ c.panchayat_district or '' }}</div>
+              </td>
+              <td>
+                <span class="badge badge-assigned">{{ c.complaint_count }} filed</span>
+              </td>
+              <td style="font-size: 0.82rem; color: var(--slate-500);">
+                {{ c.created_at[:10] if c.created_at else 'N/A' }}
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="6" style="text-align: center; color: var(--slate-500); padding: 32px;">
+                No citizen records found matching your query.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Pagination Controls -->
+  {% if total_pages > 1 %}
+    <div class="card-footer" style="display: flex; justify-content: space-between; align-items: center; background: var(--slate-50); padding: 12px 20px;">
+      <span style="font-size: 0.85rem; color: var(--slate-600);">
+        Showing page {{ page }} of {{ total_pages }}
+      </span>
+      <div style="display: flex; gap: 8px;">
+        {% if page > 1 %}
+          <a href="{{ url_for('admin_citizens', page=page-1, q=search_q) }}" class="btn btn-outline btn-sm">
+            &larr; Previous
+          </a>
+        {% endif %}
+        {% if page < total_pages %}
+          <a href="{{ url_for('admin_citizens', page=page+1, q=search_q) }}" class="btn btn-primary btn-sm">
+            Next &rarr;
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Government Scheme Management - SmartGram Officer{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+  <div>
+    <h1 style="font-size:clamp(1.55rem,4vw,2rem);font-weight:800;color:var(--slate-900);">Government Scheme Management</h1>
+    <p style="color:var(--slate-600);">Create and publish schemes for <strong>{{ panchayat.name }}</strong>.</p>
+  </div>
+  <a href="{{ url_for('officer_dashboard') }}" class="btn btn-secondary btn-sm">&larr; Officer Dashboard</a>
+</div>
+
+<div class="grid-2" style="align-items:start;">
+  <div class="card">
+    <div class="card-header"><div class="card-title">{{ 'Edit Government Scheme' if editing_scheme else 'Add Government Scheme' }}</div></div>
+    <div class="card-body">
+      <form method="POST" enctype="multipart/form-data"
+            action="{{ url_for('edit_officer_scheme', scheme_id=editing_scheme.id) if editing_scheme else url_for('officer_scheme_management') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="scheme_name">Scheme Name *</label>
+            <input class="form-control" id="scheme_name" name="scheme_name" maxlength="150" required
+                   value="{{ form_data.get('scheme_name', editing_scheme.scheme_name if editing_scheme else '') }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="category">Scheme Category *</label>
+            <select class="form-select" id="category" name="category" required>
+              <option value="">Select category</option>
+              {% for option in category_options %}
+                <option value="{{ option }}" {% if form_data.get('category', editing_scheme.category if editing_scheme else '') == option %}selected{% endif %}>{{ option }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="department_name">Department Name *</label>
+          <input class="form-control" id="department_name" name="department_name" maxlength="150" required
+                 value="{{ form_data.get('department_name', editing_scheme.ministry if editing_scheme else '') }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="description">Scheme Description *</label>
+          <textarea class="form-control" id="description" name="description" rows="4" minlength="10" maxlength="3000" required>{{ form_data.get('description', editing_scheme.description if editing_scheme else '') }}</textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="eligibility_criteria">Eligibility Criteria *</label>
+          <textarea class="form-control" id="eligibility_criteria" name="eligibility_criteria" rows="4" minlength="10" maxlength="3000" required>{{ form_data.get('eligibility_criteria', editing_scheme.eligibility_criteria_text if editing_scheme else '') }}</textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="benefits">Benefits *</label>
+          <textarea class="form-control" id="benefits" name="benefits" rows="3" minlength="10" maxlength="3000" required>{{ form_data.get('benefits', editing_scheme.benefits if editing_scheme else '') }}</textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="required_documents">Required Documents *</label>
+          <textarea class="form-control" id="required_documents" name="required_documents" rows="3" minlength="5" maxlength="3000" required>{{ form_data.get('required_documents', editing_scheme.documents_required if editing_scheme else '') }}</textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="application_procedure">Application Procedure *</label>
+          <textarea class="form-control" id="application_procedure" name="application_procedure" rows="3" minlength="10" maxlength="3000" required>{{ form_data.get('application_procedure', editing_scheme.apply_url_or_guidance if editing_scheme else '') }}</textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="official_url">Official Application URL *</label>
+          <input class="form-control" type="url" id="official_url" name="official_url" maxlength="2048" required
+                 value="{{ form_data.get('official_url', editing_scheme.official_url if editing_scheme else '') }}">
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="poster">Scheme Poster</label>
+            <input class="form-control" type="file" id="poster" name="poster" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="scheme_document">Scheme Document</label>
+            <input class="form-control" type="file" id="scheme_document" name="scheme_document" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="submit" class="btn btn-outline">Save as Unpublished</button>
+          <button type="submit" name="publish_now" value="1" class="btn btn-primary">Save & Publish</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Search & Filter Schemes</div></div>
+    <div class="card-body">
+      <form method="GET" action="{{ url_for('officer_scheme_management') }}">
+        <div class="form-group"><label class="form-label" for="q">Search</label><input class="form-control" id="q" name="q" value="{{ search_q }}" placeholder="Scheme name or description"></div>
+        <div class="form-group">
+          <label class="form-label" for="category_filter">Category</label>
+          <select class="form-select" id="category_filter" name="category">
+            <option value="">All categories</option>
+            {% for option in category_options %}<option value="{{ option }}" {% if category_filter == option %}selected{% endif %}>{{ option }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="status_filter">Publication Status</label>
+          <select class="form-select" id="status_filter" name="status">
+            <option value="">All statuses</option>
+            <option value="published" {% if status_filter == 'published' %}selected{% endif %}>Published</option>
+            <option value="unpublished" {% if status_filter == 'unpublished' %}selected{% endif %}>Unpublished</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%">Apply Filters</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><div class="card-title">Government Schemes ({{ schemes|length }})</div></div>
+  <div class="card-body" style="padding:0;">
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Scheme</th><th>Department</th><th>Category</th><th>Status</th><th>Official URL</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for scheme in schemes %}
+            <tr>
+              <td><strong>{{ scheme.scheme_name }}</strong><div style="font-size:.78rem;color:var(--slate-600);">{{ scheme.description[:90] }}{% if scheme.description|length > 90 %}...{% endif %}</div></td>
+              <td>{{ scheme.ministry }}</td>
+              <td>{{ scheme.category }}</td>
+              <td>{{ 'Published' if scheme.is_published else 'Unpublished' }}</td>
+              <td><a href="{{ scheme.official_url }}" target="_blank" rel="noopener noreferrer">Official website ↗</a></td>
+              <td>
+                <a href="{{ url_for('edit_officer_scheme', scheme_id=scheme.id) }}" class="btn btn-sm btn-outline">Edit</a>
+                <form method="POST" action="{{ url_for('update_officer_scheme_publication', scheme_id=scheme.id) }}" style="display:inline;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="{{ 'unpublish' if scheme.is_published else 'publish' }}">
+                  <button type="submit" class="btn btn-sm btn-outline">{{ 'Unpublish' if scheme.is_published else 'Publish' }}</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" style="text-align:center;color:var(--slate-600);padding:24px;">No government schemes found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% if total_pages > 1 %}
+  <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+    {% for page_number in range(1, total_pages + 1) %}
+      <a class="btn btn-sm {{ 'btn-primary' if page_number == page else 'btn-outline' }}"
+         href="{{ url_for('officer_scheme_management', q=search_q, category=category_filter, status=status_filter, page=page_number) }}">{{ page_number }}</a>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

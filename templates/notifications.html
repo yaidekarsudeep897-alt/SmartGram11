@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications - SmartGram{% endblock %}
+
+{% block content %}
+<div style="max-width: 880px; margin: 0 auto;">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+    <div>
+      <h1 style="font-size: 1.75rem; font-weight: 800; color: var(--slate-900); margin: 0;">🔔 Notification Center</h1>
+      <p style="color: var(--slate-600); font-size: 0.9rem; margin: 4px 0 0;">
+        {{ unread_total|default(0) }} unread notification(s). Click any notification to open the exact record.
+      </p>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      {% if unread_total|default(0) > 0 %}
+        <form method="POST" action="{{ url_for('mark_all_notifications_read') }}" style="margin: 0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ url_for('view_notifications') }}">
+          <button type="submit" class="btn btn-sm btn-outline" style="font-weight: 600;">Mark All as Read</button>
+        </form>
+      {% endif %}
+      <a href="{{ url_for('admin_dashboard') if current_user.role == 'admin' else (url_for('district_dashboard') if current_user.role == 'district_officer' else (url_for('officer_dashboard') if current_user.role == 'officer' else url_for('citizen_dashboard'))) }}" class="btn btn-sm btn-secondary">&larr; Dashboard</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-body" style="padding: 0;">
+      {% for notif in notifications %}
+        {% set icon = '🧾' if notif.notification_type == 'bill' else ('❌' if notif.notification_type in ['rejected', 'danger'] else ('✅' if notif.notification_type == 'success' else ('⚠️' if notif.notification_type == 'warning' else '📋'))) %}
+        <div style="padding: 16px 20px; border-bottom: 1px solid var(--slate-200); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; {% if notif.is_read == 0 %}background: #fff5f5; border-left: 3px solid #dc2626;{% endif %}">
+          <a href="{{ url_for('open_notification', notification_id=notif.id) }}" style="flex: 1; min-width: 240px; text-decoration: none; color: inherit; display: flex; gap: 12px; align-items: flex-start;">
+            <span style="font-size: 1.25rem;" aria-hidden="true">{{ icon }}</span>
+            <div>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
+                <strong style="font-size: 0.95rem; color: var(--slate-900);">{{ notif.title }}</strong>
+                <span class="badge {{ 'badge-rejected' if notif.is_read == 0 else 'badge-assigned' }}" style="font-size: 0.68rem;">
+                  {{ 'UNREAD' if notif.is_read == 0 else 'READ' }}
+                </span>
+              </div>
+              <p style="font-size: 0.88rem; color: var(--slate-700); margin: 0 0 6px; line-height: 1.5;">
+                {{ notif.message }}
+              </p>
+              <div style="font-size: 0.78rem; color: #64748b;">
+                🕒 {{ notif.created_at }}
+              </div>
+            </div>
+          </a>
+          <div style="display: flex; gap: 6px; align-items: center; flex-shrink: 0;">
+            {% if notif.is_read == 0 %}
+              <form method="POST" action="{{ url_for('mark_notification_read', notification_id=notif.id) }}" style="margin: 0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ url_for('view_notifications') }}">
+                <button type="submit" class="btn btn-sm btn-outline">Mark as Read</button>
+              </form>
+            {% endif %}
+            <a href="{{ url_for('open_notification', notification_id=notif.id) }}" class="btn btn-sm btn-primary" style="white-space: nowrap;">
+              View Details &rarr;
+            </a>
+          </div>
+        </div>
+      {% else %}
+        <div style="padding: 40px; text-align: center; color: #64748b;">
+          <div style="font-size: 2rem; margin-bottom: 8px;">🔕</div>
+          <div style="font-size: 1rem; font-weight: 600;">No notifications at this time.</div>
+          <p style="font-size: 0.85rem; margin-top: 4px;">You're all caught up!</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

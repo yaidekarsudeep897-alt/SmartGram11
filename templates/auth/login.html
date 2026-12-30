@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In - Karnataka Gram Panchayat Services{% endblock %}
+
+{% block content %}
+<style>
+  .smartgram-login {
+    max-width: 480px;
+    margin: 28px auto;
+  }
+  .smartgram-login .card {
+    border-radius: 14px;
+  }
+  .smartgram-login-title {
+    color: var(--slate-900);
+    font-size: 1.45rem;
+    font-weight: 800;
+  }
+</style>
+
+<div class="smartgram-login">
+<div class="card" style="margin-bottom: 0;">
+  <div class="card-header" style="background: var(--slate-50); justify-content: center;">
+    <div class="smartgram-login-title">Sign in to SmartGram</div>
+  </div>
+  <div class="card-body">
+    <form method="POST" action="{{ url_for('login') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <input type="email" id="email" name="email" class="form-control" placeholder="Enter your email address" autocomplete="email" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <div style="position: relative;">
+          <input type="password" id="password" name="password" class="form-control" style="padding-right: 44px;" placeholder="Enter your password" autocomplete="current-password" required>
+          <button type="button" id="toggle-login-password" aria-label="Show password" aria-pressed="false"
+                  style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--slate-500); cursor: pointer; padding: 4px; display: inline-flex; align-items: center; justify-content: center;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div style="text-align: right; margin: -4px 0 18px;">
+        <a href="{{ url_for('forgot_password') }}" style="font-size: 0.88rem; font-weight: 600;">Forgot Password?</a>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-weight: 700; margin-top: 8px;">
+        Login
+      </button>
+    </form>
+
+
+    <div style="margin-top: 24px; text-align: center; font-size: 0.88rem;">
+      Don't have an account? <a href="{{ url_for('register') }}" style="font-weight: 700;">Create Account</a>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+  (function () {
+    var toggle = document.getElementById('toggle-login-password');
+    var input = document.getElementById('password');
+    if (!toggle || !input) return;
+    toggle.addEventListener('click', function () {
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      toggle.setAttribute('aria-pressed', show ? 'true' : 'false');
+      toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      toggle.style.color = show ? 'var(--primary)' : 'var(--slate-500)';
+    });
+  })();
+</script>
+
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Complaint Registered - SmartGram{% endblock %}
+
+{% block content %}
+<div style="max-width: 720px; margin: 32px auto;">
+  <div class="card">
+    <div class="card-header" style="background: #ecfdf5; border-bottom: 1px solid #bbf7d0;">
+      <div>
+        <div class="card-title" style="color: #166534; font-size: 1.2rem;">COMPLAINT REGISTERED SUCCESSFULLY</div>
+        <p style="color: #166534; margin: 6px 0 0;">Your grievance has been saved. Keep these details to track its progress.</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div style="display: grid; gap: 18px;">
+        <div>
+          <div class="form-label">Tracking ID</div>
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <strong id="trackingId" style="font-size: 1.15rem; color: var(--primary);">{{ complaint.tracking_id }}</strong>
+            <button type="button" class="btn btn-sm btn-outline" onclick="copyComplaintId('trackingId', this)">Copy Tracking ID</button>
+          </div>
+        </div>
+        <div>
+          <div class="form-label">Registration Number</div>
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <strong id="registrationNumber" style="font-size: 1.05rem;">{{ complaint.registration_number }}</strong>
+            <button type="button" class="btn btn-sm btn-outline" onclick="copyComplaintId('registrationNumber', this)">Copy Registration Number</button>
+          </div>
+        </div>
+        <div>
+          <div class="form-label">Registration Date</div>
+          <div>{{ complaint.created_at }}</div>
+        </div>
+        <div>
+          <div class="form-label">Email Notification</div>
+          {% if email_notification.delivery_status == 'SENT' %}
+            <span class="badge badge-assigned">Accepted by email server</span>
+            <p style="color: var(--slate-600); font-size: 0.85rem; margin-top: 6px;">SMTP accepted the message for submission; this does not confirm delivery or that it was opened.</p>
+          {% elif email_notification.delivery_status == 'PENDING' %}
+            <span class="badge badge-pending">Pending</span>
+            <p style="color: var(--slate-600); font-size: 0.85rem; margin-top: 6px;">{{ email_notification.error_message or 'Email notification is pending.' }} Your complaint remains registered.</p>
+          {% else %}
+            <span class="badge badge-high">Failed / unavailable</span>
+            <p style="color: var(--slate-600); font-size: 0.85rem; margin-top: 6px;">{{ email_notification.error_message or 'Email could not be submitted. Your complaint remains registered.' }}</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="card-footer" style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <a href="{{ url_for('track_complaint_public', tracking_id=complaint.tracking_id) }}" class="btn btn-primary">Track My Complaint</a>
+      {% if current_user and current_user.role == 'citizen' %}
+        <a href="{{ url_for('citizen_dashboard') }}" class="btn btn-secondary">Return to Dashboard</a>
+      {% else %}
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">Return to Home</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+async function copyComplaintId(elementId, button) {
+  const value = document.getElementById(elementId).textContent.trim();
+  try {
+    await navigator.clipboard.writeText(value);
+    const originalText = button.textContent;
+    button.textContent = "Copied";
+    window.setTimeout(() => { button.textContent = originalText; }, 1500);
+  } catch (error) {
+    window.prompt("Copy this value:", value);
+  }
+}
+</script>
+{% endblock %}

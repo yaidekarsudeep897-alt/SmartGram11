@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Officer Login - SmartGram{% endblock %}
+
+{% block content %}
+<style>
+  .role-login-wrap {
+    max-width: 470px;
+    margin: 26px auto;
+    padding: 0 10px;
+  }
+  .role-login-card {
+    background: #ffffff;
+    border: 1px solid #bae6fd;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
+  }
+  .role-login-banner {
+    padding: 22px 24px;
+    background: linear-gradient(135deg, #0f766e, #0284c7);
+    color: #ffffff;
+  }
+  .role-login-banner h1 {
+    font-size: 1.35rem;
+    font-weight: 800;
+    margin: 6px 0 4px;
+  }
+  .role-login-banner p {
+    font-size: 0.86rem;
+    opacity: 0.92;
+    margin: 0;
+  }
+  .role-pill-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .role-login-body {
+    padding: 24px;
+  }
+</style>
+
+<div class="role-login-wrap">
+  <div class="role-login-card">
+    <div class="role-login-banner">
+      <span class="role-pill-badge">SmartGram • Gram Panchayat Officer</span>
+      <h1>Officer Login</h1>
+      <p>Authorized Gram Panchayat Officer access for grievance redressal &amp; governance.</p>
+    </div>
+    <div class="role-login-body">
+      <form method="POST" action="{{ url_for('login_officer', next=request.args.get('next')) if request.args.get('next') else url_for('login_officer') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+          <label class="form-label" for="email">Officer Email / Username</label>
+          <input type="email" id="email" name="email" class="form-control" placeholder="officer@smartgram.gov.in" autocomplete="email" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <div style="position: relative;">
+            <input type="password" id="password" name="password" class="form-control" style="padding-right: 44px;" placeholder="Enter your password" autocomplete="current-password" required>
+            <button type="button" id="toggle-login-password" aria-label="Show password" aria-pressed="false"
+                    style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--slate-500); cursor: pointer; padding: 4px; display: inline-flex; align-items: center; justify-content: center;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div style="text-align: right; margin: -4px 0 18px;">
+          <a href="{{ url_for('forgot_password') }}" style="font-size: 0.88rem; font-weight: 600;">Forgot Password?</a>
+        </div>
+
+        <button type="submit" class="btn" style="width: 100%; min-height: 44px; padding: 12px; font-weight: 700; background: linear-gradient(135deg, #0f766e, #0284c7); color: #ffffff; border: 0; border-radius: 10px;">
+          Login as Officer &rarr;
+        </button>
+      </form>
+
+      <div style="margin-top: 18px; padding: 12px 14px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 0.82rem; color: var(--slate-600); text-align: center;">
+        Officer accounts are provisioned by the SmartGram Administrator.
+      </div>
+      <div style="margin-top: 14px; text-align: center; font-size: 0.84rem;">
+        <a href="{{ url_for('login_citizen') }}" style="color: var(--slate-500); font-weight: 600;">&larr; Citizen Login</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var toggle = document.getElementById('toggle-login-password');
+    var input = document.getElementById('password');
+    if (!toggle || !input) return;
+    toggle.addEventListener('click', function () {
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      toggle.setAttribute('aria-pressed', show ? 'true' : 'false');
+      toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      toggle.style.color = show ? '#0f766e' : 'var(--slate-500)';
+    });
+  })();
+</script>
+{% endblock %}

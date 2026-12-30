@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ policy.title_kn if current_lang == 'kn' else policy.title_en }} - SmartGram{% endblock %}
+{% block content %}
+<div style="max-width: 880px; margin: 0 auto;">
+  <div class="card">
+    <div class="card-header" style="background: #fef2f2; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+      <div class="card-title" style="color: #991b1b;">
+        {{ policy.title_kn if current_lang == 'kn' else policy.title_en }}
+      </div>
+      <span class="badge badge-assigned">v{{ policy.version }}</span>
+    </div>
+    <div class="card-body" style="line-height: 1.75; color: var(--slate-700);">
+      <p style="white-space: pre-line;">{{ policy.content_kn if current_lang == 'kn' else policy.content_en }}</p>
+      <div style="margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--slate-200); font-size: 0.8rem; color: #64748b;">
+        {{ 'ಕೊನೆಯ ನವೀಕರಣ' if current_lang == 'kn' else 'Last Updated' }}: {{ policy.updated_at }}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

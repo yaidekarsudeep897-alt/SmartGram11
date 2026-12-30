@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Compare Duplicate Complaints - SmartGram{% endblock %}
+
+{% block content %}
+<div style="max-width: 1200px; margin: 0 auto;">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+    <div>
+      <h1 style="font-size: 1.65rem; font-weight: 800; color: var(--slate-900);">Duplicate Complaint Comparison</h1>
+      <p style="color: var(--slate-600);">{{ duplicate_complaint.panchayat_name }} · Report submitted {{ report.created_at }}</p>
+    </div>
+    <a href="{{ url_for('officer_duplicate_reports') }}" class="btn btn-secondary btn-sm">&larr; Duplicate Reports</a>
+  </div>
+
+  <div class="card" style="margin-bottom: 20px;">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+      <div>
+        <strong>Citizen report reason</strong>
+        <div style="margin-top: 6px;">{{ report.reason }}</div>
+        {% if report.explanation %}<p style="margin: 8px 0 0; white-space: pre-line;">{{ report.explanation }}</p>{% endif %}
+      </div>
+      {% if report.report_status == 'APPROVED' %}
+        <span class="badge badge-duplicate">Approved as Duplicate</span>
+      {% elif report.report_status == 'REJECTED' %}
+        <span class="badge badge-rejected">Rejected</span>
+      {% else %}
+        <span class="badge badge-pending">Pending</span>
+      {% endif %}
+    </div>
+    {% if report.officer_remark %}
+      <div class="card-body"><strong>Officer remarks:</strong> {{ report.officer_remark }}</div>
+    {% endif %}
+  </div>
+
+  <div class="grid-2" style="align-items: start;">
+    {% for item in [
+      {'label': 'Reported duplicate', 'complaint': duplicate_complaint},
+      {'label': 'Proposed original', 'complaint': original_complaint}
+    ] %}
+      {% set complaint = item.complaint %}
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <div class="form-label">{{ item.label }}</div>
+            <strong style="font-size: 1.05rem;">{{ complaint.tracking_id }}</strong>
+          </div>
+          {% if complaint.status == 'DUPLICATE' %}
+            <span class="badge badge-duplicate">Duplicate</span>
+          {% elif complaint.status == 'Resolved' %}
+            <span class="badge badge-resolved">Resolved</span>
+          {% elif complaint.status == 'In Progress' %}
+            <span class="badge badge-progress">In Progress</span>
+          {% elif complaint.status == 'Rejected' %}
+            <span class="badge badge-rejected">Rejected</span>
+          {% elif complaint.status == 'Assigned' %}
+            <span class="badge badge-assigned">Assigned</span>
+          {% else %}
+            <span class="badge badge-pending">{{ complaint.status }}</span>
+          {% endif %}
+        </div>
+        <div class="card-body" style="line-height: 1.6;">
+          <h2 style="font-size: 1.05rem; margin: 0 0 8px;">{{ complaint.title }}</h2>
+          <div><strong>Registration number:</strong> {{ complaint.registration_number or 'Not available' }}</div>
+          <div><strong>Category:</strong> {{ complaint.category }} · {{ complaint.subcategory }}</div>
+          <div><strong>Citizen:</strong> {{ complaint.citizen_name }}</div>
+          {% if complaint.citizen_email %}<div><strong>Email:</strong> {{ complaint.citizen_email }}</div>{% endif %}
+          {% if complaint.citizen_phone %}<div><strong>Phone:</strong> {{ complaint.citizen_phone }}</div>{% endif %}
+          <div><strong>Registered:</strong> {{ complaint.created_at }}</div>
+          <div style="margin-top: 12px;"><strong>Description</strong><p style="white-space: pre-line;">{{ complaint.description }}</p></div>
+          <div><strong>Location:</strong> {{ complaint.location_address or 'Not provided' }}</div>
+          {% if complaint.latitude is not none and complaint.longitude is not none %}
+            <div><strong>Coordinates:</strong> {{ complaint.latitude }}, {{ complaint.longitude }}</div>
+          {% endif %}
+
+          {% if complaint.photo_url %}
+            <div style="margin-top: 14px;">
+              <strong>Uploaded evidence</strong>
+              <div><a href="{{ url_for('static', filename='uploads/' + complaint.photo_url) }}" target="_blank" rel="noopener">View uploaded evidence</a></div>
+              {% if complaint.photo_url.rsplit('.', 1)[-1]|lower in ['jpg', 'jpeg', 'png', 'webp', 'gif'] %}
+                <img src="{{ url_for('static', filename='uploads/' + complaint.photo_url) }}" alt="Complaint evidence" style="max-width: 100%; max-height: 260px; margin-top: 8px; border-radius: var(--radius-sm);">
+              {% endif %}
+            </div>
+          {% endif %}
+          {% if complaint.resolution_photo_url %}
+            <div style="margin-top: 14px;">
+              <strong>Resolution evidence</strong>
+              <div><a href="{{ url_for('static', filename='uploads/' + complaint.resolution_photo_url) }}" target="_blank" rel="noopener">View resolution evidence</a></div>
+            </div>
+          {% endif %}
+          {% if attachments[complaint.id] %}
+            <div style="margin-top: 14px;">
+              <strong>Offline attachments</strong>
+              <ul>
+                {% for attachment in attachments[complaint.id] %}
+                  <li><a href="{{ url_for('complaint_attachment', complaint_id=complaint.id, attachment_id=attachment.id) }}">View attachment {{ loop.index }}</a></li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+        </div>
+      </section>
+    {% endfor %}
+  </div>
+
+  {% if report.report_status == 'PENDING' %}
+    <div class="card" style="margin-top: 20px; border: 2px solid #dbeafe;">
+      <div class="card-header"><div class="card-title">Officer decision</div></div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('officer_decide_duplicate_report', report_id=report.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-group">
+            <label class="form-label" for="officer_remark">Officer reason / remarks *</label>
+            <textarea class="form-control" id="officer_remark" name="officer_remark" rows="3" maxlength="2000" required></textarea>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button
+              type="submit"
+              name="decision"
+              value="APPROVED"
+              class="btn btn-primary"
+              onclick="return confirm('Mark this complaint as a duplicate of the proposed original? This will archive it from active complaint lists.')">
+              Mark as Duplicate
+            </button>
+            <button
+              type="submit"
+              name="decision"
+              value="REJECTED"
+              class="btn btn-secondary"
+              onclick="return confirm('Reject this duplicate report? The complaint will remain active.')">
+              Reject Duplicate Report
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if decision_email %}
+    <div class="card" style="margin-top: 20px;">
+      <div class="card-body">
+        <strong>Citizen decision email:</strong> {{ decision_email.delivery_status }}
+        {% if decision_email.sent_at %} · SMTP accepted {{ decision_email.sent_at }}{% endif %}
+        {% if decision_email.error_message %}<div>{{ decision_email.error_message }}</div>{% endif %}
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

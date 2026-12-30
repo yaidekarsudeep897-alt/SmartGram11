@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Edit &amp; Resubmit Bill - SmartGram{% endblock %}
+{% block content %}
+<div style="margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+  <div>
+    <h1 style="font-size:clamp(1.5rem,4vw,2rem);font-weight:800;color:var(--slate-900);">Edit &amp; Resubmit Bill</h1>
+    <p style="color:var(--slate-600);">Bill <strong>{{ bill.bill_number }}</strong> · {{ panchayat.name }}</p>
+  </div>
+  <a href="{{ url_for('officer_dashboard') }}" class="btn btn-secondary btn-sm">&larr; Officer Dashboard</a>
+</div>
+
+<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:14px 16px;margin-bottom:20px;color:#991b1b;">
+  <div style="font-weight:800;margin-bottom:4px;">District Officer Review Reason</div>
+  <div style="font-size:.9rem;">{{ bill.verifier_remarks or bill.previous_rejection_reason or 'Rejected by verifier' }}</div>
+  {% if bill.verified_at or bill.previous_rejected_at %}
+    <div style="font-size:.78rem;color:#b91c1c;margin-top:4px;">Rejected at: {{ bill.verified_at or bill.previous_rejected_at }}</div>
+  {% endif %}
+</div>
+
+<div class="grid-2" style="align-items:start;">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Correct Bill Details &amp; Documents</div></div>
+    <div class="card-body">
+      <form method="POST" enctype="multipart/form-data" action="{{ url_for('officer_edit_rejected_bill', bill_id=bill.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="bill_number">Bill Number *</label>
+            <input class="form-control" id="bill_number" name="bill_number" value="{{ bill.bill_number }}" maxlength="80" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="invoice_number">Invoice Number</label>
+            <input class="form-control" id="invoice_number" name="invoice_number" value="{{ bill.invoice_number or '' }}" maxlength="80">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="project_name">Project Name *</label>
+          <input class="form-control" id="project_name" name="project_name" value="{{ bill.project_name }}" maxlength="180" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="vendor_name">Vendor / Beneficiary Name *</label>
+          <input class="form-control" id="vendor_name" name="vendor_name" value="{{ bill.vendor_name }}" maxlength="180" required>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="payment_type">Payment Type *</label>
+            <select class="form-select" id="payment_type" name="payment_type" required>
+              {% for option in payment_types %}
+                <option value="{{ option }}" {% if bill.payment_type == option %}selected{% endif %}>{{ option }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="transaction_date">Transaction Date *</label>
+            <input class="form-control" type="date" id="transaction_date" name="transaction_date" value="{{ bill.transaction_date }}" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="transaction_id">Transaction ID / UTR</label>
+          <input class="form-control" id="transaction_id" name="transaction_id" value="{{ bill.transaction_id or '' }}" maxlength="120">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="transaction_amount">Transaction Amount (₹) *</label>
+          <input class="form-control" type="number" id="transaction_amount" name="transaction_amount" value="{{ bill.transaction_amount }}" min="0.01" max="1000000000" step="0.01" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="receipt">Replace Payment Receipt (Optional if keeping existing)</label>
+          {% if bill.receipt_filename or bill.original_bill_filename %}
+            <div style="font-size:.78rem;color:var(--slate-600);margin-bottom:4px;">Current: <strong>{{ bill.receipt_filename or bill.original_bill_filename }}</strong></div>
+          {% endif %}
+          <input class="form-control" type="file" id="receipt" name="receipt" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="vendor_invoice">Replace Vendor Invoice (Optional if keeping existing)</label>
+          {% if bill.vendor_invoice_filename %}
+            <div style="font-size:.78rem;color:var(--slate-600);margin-bottom:4px;">Current: <strong>{{ bill.vendor_invoice_filename }}</strong></div>
+          {% endif %}
+          <input class="form-control" type="file" id="vendor_invoice" name="vendor_invoice" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
+        </div>
+
+        <div class="form-group" id="bank-proof-group">
+          <label class="form-label" for="bank_payment_proof">Replace Bank Payment Proof (Optional)</label>
+          {% if bill.bank_payment_proof_filename %}
+            <div style="font-size:.78rem;color:var(--slate-600);margin-bottom:4px;">Current: <strong>{{ bill.bank_payment_proof_filename }}</strong></div>
+          {% endif %}
+          <input class="form-control" type="file" id="bank_payment_proof" name="bank_payment_proof" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
+        </div>
+
+        <div class="form-group" id="cash-voucher-group">
+          <label class="form-label" for="cash_payment_voucher">Replace Cash Payment Voucher (Optional)</label>
+          {% if bill.cash_payment_voucher_filename %}
+            <div style="font-size:.78rem;color:var(--slate-600);margin-bottom:4px;">Current: <strong>{{ bill.cash_payment_voucher_filename }}</strong></div>
+          {% endif %}
+          <input class="form-control" type="file" id="cash_payment_voucher" name="cash_payment_voucher" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="work_completion_photo">Replace Work Completion Photo (Optional)</label>
+          {% if bill.work_completion_photo_filename %}
+            <div style="font-size:.78rem;color:var(--slate-600);margin-bottom:4px;">Current: <strong>{{ bill.work_completion_photo_filename }}</strong></div>
+          {% endif %}
+          <input class="form-control" type="file" id="work_completion_photo" name="work_completion_photo" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="supporting_video">Replace Supporting Receipt / Work Video (Optional)</label>
+          {% if bill.supporting_video_filename %}
+            <div style="font-size:.78rem;color:var(--slate-600);margin-bottom:4px;">Current: <strong>{{ bill.supporting_video_filename }}</strong></div>
+          {% endif %}
+          <input class="form-control" type="file" id="supporting_video" name="supporting_video" accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm">
+          <small style="color:var(--slate-600);font-size:.78rem;">Optional video evidence, maximum {{ config.COMPLAINT_VIDEO_MAX_MB }} MB.</small>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="officer_remarks">Officer Remarks</label>
+          <textarea class="form-control" id="officer_remarks" name="officer_remarks" rows="2" maxlength="3000">{{ bill.officer_remarks or '' }}</textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="correction_remarks">Corrections Made (Required) *</label>
+          <textarea class="form-control" id="correction_remarks" name="correction_remarks" rows="3" maxlength="3000" placeholder="Explain what was corrected before resubmitting for District Officer verification..." required></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;font-weight:700;">RESUBMIT SAME BILL FOR DISTRICT OFFICER VERIFICATION &rarr;</button>
+      </form>
+    </div>
+  </div>
+
+  <div>
+    {% set ai_report = bill.ai_analysis_results|from_json %}
+    <div class="card">
+      <div class="card-header"><div class="card-title">🤖 Previous AI Document Verification</div></div>
+      <div class="card-body" style="font-size:.84rem;">
+        <div style="margin-bottom:10px;"><strong>Confidence:</strong> {{ ((ai_report.confidence_score or bill.ai_confidence or 0) * 100)|round(1) }}%</div>
+        <div><strong>Matching Fields:</strong> {{ (ai_report.matching_fields or [])|join(', ') or 'None' }}</div>
+        {% for item in (ai_report.mismatching_fields or []) %}
+          <div style="color:#b91c1c;margin-top:4px;">Mismatch: {{ item.field }} — entered {{ item.entered }}, extracted {{ item.extracted }}</div>
+        {% endfor %}
+        {% for item in (ai_report.missing_fields or []) %}
+          <div style="color:#92400e;margin-top:4px;">Missing / Unreadable: {{ item }}</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const paymentType = document.getElementById('payment_type');
+  const bankGroup = document.getElementById('bank-proof-group');
+  const cashGroup = document.getElementById('cash-voucher-group');
+  function updateEvidenceFields() {
+    const online = ['UPI', 'NEFT', 'RTGS'].includes(paymentType.value);
+    const cash = paymentType.value === 'Cash';
+    bankGroup.style.display = online ? 'block' : 'none';
+    cashGroup.style.display = cash ? 'block' : 'none';
+  }
+  paymentType.addEventListener('change', updateEvidenceFields);
+  updateEvidenceFields();
+})();
+</script>
+{% endblock %}

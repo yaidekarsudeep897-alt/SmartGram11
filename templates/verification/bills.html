@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Budget Bill Verification - SmartGram{% endblock %}
+{% block content %}
+<div style="margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;"><div><h1 style="font-size:clamp(1.55rem,4vw,2rem);font-weight:800;color:var(--slate-900);">{% if can_verify %}Budget &amp; Bill Verification{% else %}Budget Bill Records{% endif %}</h1><p style="color:var(--slate-600);">{% if can_verify %}Review and decide bills assigned to your district. Automatic checks are advisory only.{% else %}Read-only platform monitoring of bill submissions, decisions and audit history.{% endif %}</p></div><a href="{{ url_for('admin_dashboard') if current_user.role == 'admin' else url_for('district_dashboard') }}" class="btn btn-secondary btn-sm">&larr; Dashboard</a></div>
+<div class="card"><div class="card-header" style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;"><div class="card-title">Bill Verification Records ({{ records|length }})</div><form method="GET" style="display:flex;gap:8px;"><select name="status" class="form-select"><option value="">All statuses</option>{% for status in ['Submitted','Resubmitted','Under Review','Needs Correction','Verified','Rejected'] %}<option value="{{ status }}" {% if status_filter == status %}selected{% endif %}>{{ 'Approved / Verified' if status == 'Verified' else status }}</option>{% endfor %}</select><button class="btn btn-sm btn-outline">Filter</button></form></div><div class="card-body" style="padding:0;"><div class="table-responsive"><table class="table"><thead><tr><th>Bill</th><th>Panchayat</th><th>Project / Vendor</th><th>Payment</th><th>Amount</th><th>Submitted By</th><th>Status</th><th></th></tr></thead><tbody>
+{% for bill in records %}<tr><td><strong>{{ bill.bill_number }}</strong><div style="font-size:.76rem;color:var(--slate-600);">{{ bill.transaction_date }}</div></td><td>{{ bill.panchayat_name }}</td><td>{{ bill.project_name }}<div style="font-size:.76rem;color:var(--slate-600);">{{ bill.vendor_name }}</div></td><td>{{ bill.payment_type }}{% if bill.transaction_id %}<div style="font-size:.72rem;color:var(--slate-600);">{{ bill.transaction_id }}</div>{% endif %}</td><td>₹ {{ "{:,.2f}".format(bill.transaction_amount) }}</td><td>{{ bill.submitter_name }}</td><td><span class="badge {{ 'badge-resolved' if bill.status == 'Verified' else ('badge-rejected' if bill.status == 'Rejected' else ('badge-pending' if bill.status == 'Submitted' and bill.resubmission_count else 'badge-assigned')) }}">{{ 'RESUBMITTED' if bill.status == 'Submitted' and bill.resubmission_count else bill.status }}</span>{% if bill.resubmission_count %}<div style="font-size:.7rem;color:#92400e;">Round #{{ bill.resubmission_count }}</div>{% endif %}</td><td><a href="{{ url_for('verify_bill_detail', bill_id=bill.id) }}" class="btn btn-sm btn-outline">Review</a></td></tr>{% else %}<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--slate-600);">No bills match this filter.</td></tr>{% endfor %}
+</tbody></table></div></div></div>
+{% if deleted_audit %}
+<div class="card" style="margin-top:24px;">
+  <div class="card-header"><div class="card-title">Deleted Rejected Bills Audit ({{ deleted_audit|length }})</div></div>
+  <div class="card-body" style="padding:0;"><div class="table-responsive"><table class="table">
+    <thead><tr><th>Bill</th><th>Panchayat</th><th>Project / Vendor</th><th>Amount</th><th>Previous Rejection Reason</th><th>Deleted By</th><th>Deleted At</th></tr></thead>
+    <tbody>
+      {% for item in deleted_audit %}
+        <tr><td><strong>{{ item.bill_number }}</strong></td><td>{{ item.panchayat_name }}</td><td>{{ item.project_name }}<div style="font-size:.76rem;color:var(--slate-600);">{{ item.vendor_name }}</div></td><td>₹ {{ "{:,.2f}".format(item.transaction_amount) }}</td><td>{{ item.previous_rejection_reason or 'N/A' }}</td><td>{{ item.deleted_by_name }}</td><td>{{ item.deleted_at }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div></div>
+</div>
+{% endif %}
+{% endblock %}

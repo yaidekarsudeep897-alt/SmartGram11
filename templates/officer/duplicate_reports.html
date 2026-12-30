@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Duplicate Complaint Reports - SmartGram{% endblock %}
+
+{% block content %}
+<div style="max-width: 1200px; margin: 0 auto;">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+    <div>
+      <h1 style="font-size: 1.7rem; font-weight: 800; color: var(--slate-900);">Duplicate Complaint Reports</h1>
+      <p style="color: var(--slate-600);">Reports are limited to complaints in {{ current_user.panchayat_name }}.</p>
+    </div>
+    <a href="{{ url_for('officer_dashboard') }}" class="btn btn-secondary btn-sm">&larr; Dashboard</a>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+      <form method="GET" action="{{ url_for('officer_duplicate_reports') }}" style="display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-bottom: 16px;">
+        <div class="form-group" style="min-width: 220px; margin-bottom: 0;">
+          <label class="form-label" for="status">Review status</label>
+          <select class="form-select" id="status" name="status">
+            <option value="">All statuses</option>
+            <option value="PENDING" {% if status_filter == 'PENDING' %}selected{% endif %}>Pending</option>
+            <option value="APPROVED" {% if status_filter == 'APPROVED' %}selected{% endif %}>Approved as Duplicate</option>
+            <option value="REJECTED" {% if status_filter == 'REJECTED' %}selected{% endif %}>Rejected</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="{{ url_for('officer_duplicate_reports') }}" class="btn btn-secondary">Reset</a>
+      </form>
+
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Duplicate Tracking ID</th>
+              <th>Original Tracking ID</th>
+              <th>Citizen</th>
+              <th>Category</th>
+              <th>Reason</th>
+              <th>Submitted</th>
+              <th>Review status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for report in reports %}
+              <tr>
+                <td><strong>{{ report.duplicate_tracking_id }}</strong></td>
+                <td>{{ report.original_tracking_id }}</td>
+                <td>{{ report.citizen_name }}</td>
+                <td>{{ report.category }}<br><small>{{ report.subcategory }}</small></td>
+                <td>{{ report.reason[:120] }}{% if report.reason|length > 120 %}…{% endif %}</td>
+                <td>{{ report.created_at }}</td>
+                <td>
+                  {% if report.report_status == 'APPROVED' %}
+                    <span class="badge badge-duplicate">Approved as Duplicate</span>
+                  {% elif report.report_status == 'REJECTED' %}
+                    <span class="badge badge-rejected">Rejected</span>
+                  {% else %}
+                    <span class="badge badge-pending">Pending</span>
+                  {% endif %}
+                </td>
+                <td><a class="btn btn-sm btn-primary" href="{{ url_for('officer_duplicate_report_detail', report_id=report.id) }}">Compare</a></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="8" style="text-align: center; color: var(--slate-600); padding: 24px;">No duplicate reports match this filter.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

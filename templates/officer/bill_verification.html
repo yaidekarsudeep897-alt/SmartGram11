@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Submit Budget Bill - SmartGram{% endblock %}
+{% block content %}
+<div style="margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+  <div><h1 style="font-size:clamp(1.55rem,4vw,2rem);font-weight:800;color:var(--slate-900);">Budget Transaction Bill Verification</h1>
+    <p style="color:var(--slate-600);">Submit supporting records for {{ panchayat.name }}. Automatic checks assist review and never certify payment authenticity.</p></div>
+  <a href="{{ url_for('officer_dashboard') }}" class="btn btn-secondary btn-sm">&larr; Officer Dashboard</a>
+</div>
+
+<div class="grid-2" style="align-items:start;">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Submit Original Bill</div></div>
+    <div class="card-body">
+      <form method="POST" enctype="multipart/form-data" action="{{ url_for('officer_bill_verification') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px;margin-bottom:16px;font-size:.82rem;color:#1e3a8a;">
+          <strong>Submission scope:</strong> This bill will be assigned to <strong>{{ panchayat.name }}</strong>. The verifier must independently compare it with authorized records.
+        </div>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label" for="bill_number">Bill Number *</label><input class="form-control" id="bill_number" name="bill_number" maxlength="80" required></div>
+          <div class="form-group"><label class="form-label" for="invoice_number">Invoice Number</label><input class="form-control" id="invoice_number" name="invoice_number" maxlength="80"></div>
+        </div>
+        <div class="form-group"><label class="form-label" for="project_name">Project Name *</label><input class="form-control" id="project_name" name="project_name" maxlength="180" required></div>
+        <div class="form-group"><label class="form-label" for="vendor_name">Vendor / Beneficiary Name *</label><input class="form-control" id="vendor_name" name="vendor_name" maxlength="180" required></div>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label" for="payment_type">Payment Type *</label><select class="form-select" id="payment_type" name="payment_type" required><option value="">Select type</option>{% for option in payment_types %}<option value="{{ option }}">{{ option }}</option>{% endfor %}</select></div>
+          <div class="form-group"><label class="form-label" for="transaction_date">Transaction Date *</label><input class="form-control" type="date" id="transaction_date" name="transaction_date" required></div>
+        </div>
+        <div class="form-group"><label class="form-label" for="transaction_id">Transaction ID / UTR</label><input class="form-control" id="transaction_id" name="transaction_id" maxlength="120"><small style="color:var(--slate-600);font-size:.78rem;">Mandatory for UPI, NEFT and RTGS. Do not enter bank account credentials.</small></div>
+        <div class="form-group"><label class="form-label" for="transaction_amount">Transaction Amount (₹) *</label><input class="form-control" type="number" id="transaction_amount" name="transaction_amount" min="0.01" max="1000000000" step="0.01" required></div>
+        <div class="form-group"><label class="form-label" for="receipt">Original Cash / Online Payment Receipt *</label><input class="form-control" type="file" id="receipt" name="receipt" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required><small style="color:var(--slate-600);font-size:.78rem;">Readable PDF or image, maximum 10 MB.</small></div>
+        <div class="form-group"><label class="form-label" for="vendor_invoice">Original Vendor Invoice *</label><input class="form-control" type="file" id="vendor_invoice" name="vendor_invoice" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required></div>
+        <div class="form-group" id="bank-proof-group"><label class="form-label" for="bank_payment_proof">Bank Payment Proof</label><input class="form-control" type="file" id="bank_payment_proof" name="bank_payment_proof" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"><small style="color:var(--slate-600);font-size:.78rem;">Required for UPI, NEFT and RTGS. A screenshot alone does not prove payment success.</small></div>
+        <div class="form-group" id="cash-voucher-group"><label class="form-label" for="cash_payment_voucher">Cash Payment Voucher</label><input class="form-control" type="file" id="cash_payment_voucher" name="cash_payment_voucher" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"><small style="color:var(--slate-600);font-size:.78rem;">Required for cash payments and should support the signed receipt/cashbook record.</small></div>
+        <div class="form-group"><label class="form-label" for="work_completion_photo">Work Completion Photo</label><input class="form-control" type="file" id="work_completion_photo" name="work_completion_photo" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"><small style="color:var(--slate-600);font-size:.78rem;">Optional supporting photo, maximum 10 MB.</small></div>
+        <div class="form-group"><label class="form-label" for="supporting_video">Supporting Receipt / Work Video</label><input class="form-control" type="file" id="supporting_video" name="supporting_video" accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm"><small style="color:var(--slate-600);font-size:.78rem;">Optional video evidence, maximum {{ config.COMPLAINT_VIDEO_MAX_MB }} MB.</small></div>
+        <div class="form-group"><label class="form-label" for="officer_remarks">Officer Remarks</label><textarea class="form-control" id="officer_remarks" name="officer_remarks" rows="4" maxlength="3000"></textarea></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;font-weight:700;">Submit Bill for Verification</button>
+      </form>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">My Submitted Bills</div></div>
+    <div class="card-body" style="padding:0;"><div class="table-responsive"><table class="table"><thead><tr><th>Bill</th><th>Project</th><th>Amount</th><th>Status</th><th>Checks</th></tr></thead><tbody>
+      {% for record in records %}<tr><td><strong>{{ record.bill_number }}</strong><div style="font-size:.76rem;color:var(--slate-600);">{{ record.transaction_date }}</div></td><td>{{ record.project_name }}</td><td>₹ {{ "{:,.2f}".format(record.transaction_amount) }}</td><td><span class="badge {{ 'badge-resolved' if record.status == 'Verified' else ('badge-rejected' if record.status == 'Rejected' else ('badge-pending' if record.status == 'Needs Correction' else 'badge-assigned')) }}">{{ record.status }}</span>{% if record.verifier_remarks %}<div style="font-size:.74rem;color:#991b1b;">{{ record.verifier_remarks }}</div>{% endif %}</td><td>{% if record.status in ['Rejected', 'Needs Correction'] %}<a href="{{ url_for('officer_edit_rejected_bill', bill_id=record.id) }}" class="btn btn-sm btn-primary">Edit &amp; Resubmit</a>{% else %}<span style="font-size:.78rem;">{{ record.auto_validation_status }}</span>{% endif %}</td></tr>{% else %}<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--slate-600);">No bills submitted yet.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+  </div>
+</div>
+<script>
+(function () {
+  const paymentType = document.getElementById('payment_type');
+  const bankGroup = document.getElementById('bank-proof-group');
+  const cashGroup = document.getElementById('cash-voucher-group');
+  const bankInput = document.getElementById('bank_payment_proof');
+  const cashInput = document.getElementById('cash_payment_voucher');
+  function updateEvidenceFields() {
+    const online = ['UPI', 'NEFT', 'RTGS'].includes(paymentType.value);
+    const cash = paymentType.value === 'Cash';
+    bankGroup.style.display = online ? 'block' : 'none';
+    cashGroup.style.display = cash ? 'block' : 'none';
+    bankInput.required = online;
+    cashInput.required = cash;
+  }
+  paymentType.addEventListener('change', updateEvidenceFields);
+  updateEvidenceFields();
+})();
+</script>
+{% endblock %}
