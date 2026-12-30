@@ -1,0 +1,469 @@
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+main,
+.main-wrapper,
+.card,
+.card-body,
+.card-header,
+.grid-2,
+.grid-3,
+.grid-4,
+.nav-container,
+.footer-container {
+  min-width: 0;
+}
+
+img,
+video,
+iframe,
+canvas,
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+
+.table-responsive {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table {
+  min-width: 640px;
+}
+
+.form-control,
+.form-select,
+.btn,
+button,
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+
+.form-control,
+.form-select,
+textarea {
+  min-height: 44px;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.scheme-apply-button {
+  display: inline-flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border-radius: var(--radius-sm);
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--primary), #dc2626);
+  box-shadow: 0 8px 18px rgba(181, 18, 27, .18);
+  font-size: .88rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+}
+
+.scheme-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.scheme-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.scheme-apply-wrap {
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.scheme-apply-button:hover,
+.scheme-apply-button:focus-visible {
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--primary-hover), #b91c1c);
+  box-shadow: 0 11px 24px rgba(181, 18, 27, .24);
+  transform: translateY(-1px);
+}
+
+h1 {
+  font-size: clamp(1.55rem, 4vw, 2.5rem);
+}
+
+h2 {
+  font-size: clamp(1.25rem, 3vw, 1.85rem);
+}
+
+@media (min-width: 768px) and (max-width: 1024px) {
+  .grid-4,
+  .grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .main-wrapper {
+    padding: 20px 18px 40px;
+  }
+
+  .nav-container {
+    flex-wrap: wrap;
+  }
+
+  .nav-links {
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 767px) {
+  .grid-4,
+  .grid-3,
+  .grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card-header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .card-body {
+    min-width: 0;
+  }
+
+  .btn,
+  button {
+    min-height: 44px;
+  }
+
+  .btn-sm {
+    min-height: 38px;
+  }
+
+  .gov-footer .grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [style*="min-width: 500px"],
+  [style*="min-width: 500px"] > *,
+  [style*="min-width: 250px"],
+  [style*="min-width"] {
+    min-width: 0 !important;
+  }
+
+  [style*="display: flex"] {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  #publicVillageMap,
+  #officerFieldMap,
+  #singleComplaintMap,
+  #officerDetailMap {
+    height: 420px !important;
+  }
+
+}
+
+/* Tablet header: keep the brand on top and place navigation/actions in clean rows. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .nav-container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 8px;
+  }
+
+  .nav-toggle {
+    display: none;
+  }
+
+  .nav-menu {
+    display: flex;
+    flex: 1 0 100%;
+    width: 100%;
+    flex-direction: column;
+    gap: 8px;
+    order: 3;
+    padding-top: 8px;
+    border-top: 1px solid var(--slate-200);
+  }
+
+  .nav-links {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    gap: 2px;
+  }
+
+  .nav-actions {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    width: 100%;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .main-wrapper {
+    padding: 14px 12px 28px;
+  }
+
+  .flash-container {
+    padding: 0 12px;
+  }
+
+  .gov-top-bar {
+    padding: 7px 10px;
+  }
+
+  .gov-navbar {
+    padding: 9px 10px;
+  }
+
+  .nav-container {
+    gap: 8px;
+  }
+
+  .brand-wrapper {
+    min-width: 0;
+  }
+
+  .brand-emblem {
+    width: 36px;
+    height: 36px;
+  }
+
+  .brand-title {
+    font-size: .95rem;
+  }
+
+  .brand-subtitle {
+    display: none;
+  }
+
+  .nav-toggle {
+    min-height: 40px;
+  }
+
+  .nav-actions {
+    gap: 6px;
+  }
+
+  .nav-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .user-badge {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .card {
+    margin-bottom: 18px;
+  }
+
+  .card-header,
+  .card-body {
+    padding: 12px;
+  }
+
+  .stat-card {
+    padding: 14px;
+  }
+
+  .gov-footer .grid-4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .table {
+    min-width: 560px;
+  }
+
+  #publicVillageMap,
+  #officerFieldMap,
+  #singleComplaintMap,
+  #officerDetailMap {
+    height: 360px !important;
+  }
+}
+
+
+/* SmartGram layout consistency and alignment refinements */
+*, *::before, *::after { box-sizing: border-box; }
+.dashboard-header, .admin-kpi-grid { min-width: 0; }
+.admin-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; align-items: stretch; }
+.stat-card { min-width: 0; height: 100%; display: flex; align-items: center; gap: 14px; }
+.stat-card > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+.card-header { align-items: center; }
+.nav-actions { min-width: 0; flex-wrap: wrap; align-items: center; }
+.nav-links { min-width: 0; }
+.form-group { min-width: 0; }
+.form-control, .form-select, input, select, textarea { width: 100%; }
+@media (min-width: 768px) {
+  .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .admin-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stat-card { align-items: flex-start; gap: 10px; }
+  .stat-val { overflow-wrap: anywhere; }
+  .nav-actions { width: 100%; justify-content: flex-start; }
+  .nav-links { width: 100%; }
+  .card-header > * { max-width: 100%; }
+  .workflow-step { align-items: flex-start; }
+}
+@media (max-width: 420px) {
+  .admin-kpi-grid { grid-template-columns: minmax(0, 1fr); }
+  .stat-card { padding: 12px; }
+  .main-wrapper { padding-inline: 10px; }
+}
+.grid-1 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+/* The menu wrapper owns the mobile open state; keep its children visible when open. */
+@media (max-width: 1199px) {
+  .nav-menu.is-open .nav-links {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .nav-menu.is-open .nav-actions {
+    display: flex;
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    order: initial;
+  }
+}
+
+/* Homepage sections keep one shared width while the process adapts by breakpoint. */
+.homepage-section {
+  width: 100%;
+  max-width: none;
+}
+
+@media (min-width: 641px) and (max-width: 1199px) {
+  .workflow-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 24px;
+  }
+
+  .workflow-steps::before {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .workflow-steps {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 18px;
+  }
+
+  .workflow-steps::before {
+    display: none;
+  }
+
+  .workflow-title,
+  .workflow-description {
+    min-height: 0;
+  }
+
+  .recent-resolved-card .table {
+    min-width: 720px;
+  }
+}
+
+/* Keep the mobile header in distinct, non-overlapping rows. */
+@media (max-width: 767px) {
+  .nav-container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 8px;
+  }
+
+  .brand-wrapper {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .nav-toggle {
+    flex: 0 0 auto;
+  }
+
+  .nav-actions {
+    order: 3;
+    flex: 1 0 100%;
+    width: 100%;
+    max-width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: flex-start;
+    gap: 8px;
+    margin: 0;
+  }
+
+  .nav-actions .btn,
+  .nav-actions > .user-badge {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .nav-links {
+    order: 4;
+    flex: 1 0 100%;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    margin: 0;
+  }
+
+  .nav-links.is-open {
+    display: flex;
+  }
+
+  .nav-links li,
+  .nav-links .nav-link {
+    width: 100%;
+  }
+
+  .nav-links .nav-link {
+    justify-content: flex-start;
+  }
+}
